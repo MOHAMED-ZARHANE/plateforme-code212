@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import ma.uca.code212.mesure.LigneEvenement;
+import ma.uca.code212.mesure.MesureLivraison;
 import ma.uca.code212.soumissions.Evenement;
 import ma.uca.code212.soumissions.ResultatBuild;
 import ma.uca.code212.soumissions.RevisionDejaSoumiseException;
@@ -28,7 +30,7 @@ import ma.uca.code212.soumissions.Soumission;
  * GET  /api/projets/{projet}/revisions/{sha}                                    (Jenkins, par SHA)
  * POST /api/projets/{projet}/revisions/{sha}/{build|approbation|recette}       (Jenkins, par SHA)
  * GET  /api/approbations/{digest}           soumission dont ce digest est autorisé (barrière de recette)
- * GET  /api/evenements | /api/evenements.csv
+ * GET  /api/evenements | /api/evenements.csv | /api/metriques
  * </pre>
  */
 public final class ApiSoumissions implements HttpHandler {
@@ -112,6 +114,16 @@ public final class ApiSoumissions implements HttpHandler {
             case "evenements.csv" -> {
                 return csv(service.evenements());
             }
+            case "metriques" -> {
+                // GET /api/metriques : délai et fréquence de livraison (chantier 06)
+                if (p.length != 3) {
+                    throw new NoSuchElementException("Route inconnue");
+                }
+                if (!methode.equals("GET")) {
+                    throw new MethodeInterdite();
+                }
+                return metriques();
+            }
             default -> throw new NoSuchElementException("Route inconnue");
         }
     }
@@ -126,6 +138,23 @@ public final class ApiSoumissions implements HttpHandler {
             case "label" -> service.attribuerLabel(id, texte(b, "label"));
             default -> throw new NoSuchElementException("Action inconnue : " + action);
         };
+    }
+
+    private Map<String, Object> metriques() {
+        var r = MesureLivraison.calculer(lignes(service.evenements()), null, null);
+        var m = new LinkedHashMap<String, Object>();
+        m.put("delais", r.delais().stream().map(d -> Map.of("version", d.version(), "revision", d.revision(),
+            "minutes", d.minutes())).toList());
+        m.put("exclues", r.exclues());
+        m.put("livraisons", r.livraisons());
+        m.put("frequenceParJour", r.frequenceParJour());
+        m.put("rapport", MesureLivraison.rapport(r));
+        return m;
+    }
+
+    private static List<LigneEvenement> lignes(List<Evenement> evenements) {
+        return evenements.stream().map(e -> new LigneEvenement(e.horodatage(), e.projet(), e.version(), e.revision(),
+            e.type().name(), e.build() == null ? "" : e.build().toString(), e.digest() == null ? "" : e.digest())).toList();
     }
 
     public static String csv(List<Evenement> evenements) {
