@@ -46,12 +46,12 @@ Le digest initial du manifeste est une valeur d'amorçage nulle, pas une image l
 | Élément | Mode et preuve |
 |---|---|
 | Build, tests Java, Pact et intégration PostgreSQL | `mvn -B verify` compile; les 15 tests unitaires et le test fournisseur Pact passent. `DepotJdbcIT` ne démarre pas, car l'API Docker de l'environnement renvoie un moteur sans informations valides; la vérification complète reste à refaire sur l'agent Docker de l'équipe. |
-| Image, SBOM et provenance | Exécutés par Jenkins avec Docker et un registre accessibles; les artefacts sont archivés par build. |
-| Approbation de recette | Réelle si l'API de la plateforme répond; l'endpoint ne laisse passer que le digest autorisé. |
-| Recette sans cluster | Exécutée avec Docker local; le conteneur utilise le digest déclaré et `/health` est contrôlé. |
+| Image, SBOM et provenance | Le pipeline les construit avec Docker et un registre accessibles. La SBOM a été produite pendant `mvn -B verify`; la construction et la publication de l'image n'ont pas été lancées ici, car le registre `localhost:5000` ne répond pas. |
+| Approbation de recette | Le contrôle interroge l'API de la plateforme et n'accepte que le digest autorisé. Il n'a pas été exécuté ici : l'API de la plateforme n'est pas démarrée. |
+| Recette sans cluster | Le script lance l'image déclarée par digest, compare l'identité de l'image du conteneur et vérifie `/health`. Le scénario n'a pas été exécuté ici faute d'image publiée et approuvée. |
 | Synchronisation Argo CD | Décrite par les manifestes, à exécuter dans un cluster configuré; synchronisation manuelle après approbation. |
-| Comparaison stable/candidate | Simulation locale avec deux conteneurs du même digest, la candidate ralentie; mesures enregistrées dans `target/canary/`. |
-| Rollout Argo | Manifeste et analyse fournis; démonstration cluster optionnelle, pas requise pour la comparaison locale. |
+| Comparaison stable/candidate | Le script démarre deux conteneurs du même digest, ralentit la candidate et enregistre les mesures dans `target/canary/`. Cette comparaison n'a pas été lancée ici, faute d'image publiée. |
+| Rollout Argo | Manifeste et analyse fournis; ils ne sont pas appliqués. La comparaison locale ne nécessite pas de cluster. |
 
 `bash -n scripts/*.sh` passe dans WSL. La vérification Maven complète doit être relancée dans un environnement où Testcontainers peut joindre un moteur Docker fonctionnel. Les captures de démonstration sont à joindre après exécution; aucune capture d'écran de run n'est incluse tant qu'elle n'a pas été produite.
 
