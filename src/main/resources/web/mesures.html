@@ -26,7 +26,7 @@
   <section style="margin-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px" class="trois">
     <div class="carte"><div style="color:#9aa6d1;font-size:14px">Délai moyen commit → recette</div><div style="margin-top:6px;font:700 40px 'Space Grotesk',system-ui,sans-serif;color:#38e1ff" id="delai">–</div><div style="color:#9aa6d1;font-size:13px" id="delaiDetail"></div></div>
     <div class="carte"><div style="color:#9aa6d1;font-size:14px">Versions livrées en recette</div><div style="margin-top:6px;font:700 40px 'Space Grotesk',system-ui,sans-serif;color:#3ef0a1" id="livraisons">–</div><div style="color:#9aa6d1;font-size:13px" id="exclues"></div></div>
-    <div class="carte"><div style="color:#9aa6d1;font-size:14px">Cache Maven (chantier 06)</div><div style="margin-top:6px;font:700 40px 'Space Grotesk',system-ui,sans-serif">−93 %</div><div style="color:#9aa6d1;font-size:13px">330 s sans cache, 24 s avec (builds #22 à #25)</div></div>
+    <div class="carte"><div style="color:#9aa6d1;font-size:14px">Cache Maven (chantier 06)</div><div style="margin-top:6px;font:700 40px 'Space Grotesk',system-ui,sans-serif">−76 %</div><div style="color:#9aa6d1;font-size:13px">99 s sans cache, 24 s avec (phase Maven, builds #12 et #13)</div></div>
   </section>
 
   <section aria-labelledby="t-delais" class="carte" style="margin-top:20px;padding:26px">
@@ -70,8 +70,8 @@
   $("#livraisons").textContent = m.livraisons;
   $("#exclues").textContent = m.exclues && m.exclues.length ? "Exclues : " + m.exclues.join(", ") : "Fréquence : " + (Math.round((m.frequenceParJour ?? 0) * 100) / 100).toLocaleString("fr-FR") + " par jour";
 
-  const runs = [["#22 sans cache", 297, "#8b5cff"], ["#23 sans cache", 363, "#8b5cff"], ["#24 avec cache", 24, "#38e1ff"], ["#25 avec cache", 24, "#38e1ff"]];
-  $("#runs").replaceChildren(...runs.map(([n, s, c]) => barre(n, s, s + " s", 363, c)));
+  const runs = [["#12 sans cache", 99, "#8b5cff"], ["#13 avec cache", 24, "#38e1ff"]];
+  $("#runs").replaceChildren(...runs.map(([n, s, c]) => barre(n, s, s + " s", 99, c)));
 
   const NOMS = { COMMIT: "Commit", SOUMISSION: "Version déposée", BUILD_OK: "Build réussi", BUILD_ECHEC: "Build en échec", ATTESTATION: "Image attestée",
     APPROBATION: "Image autorisée", RECETTE_OK: "Recette réussie", RECETTE_ECHEC: "Recette en échec", LABEL: "Label attribué" };
