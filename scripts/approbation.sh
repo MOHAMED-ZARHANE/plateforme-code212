@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Barrière de recette : seul un digest déjà autorisé par l'encadrant passe.
 # Usage Jenkins : approbation.sh attendre|exiger sha256:<64 hex> [revision]
-# La révision reste optionnelle pour compatibilité avec l'appelant Jenkins ;
-# l'API expose l'autorisation directement par digest.
+# Avec [revision], le digest doit être autorisé pour cette révision précisément : l'image d'une
+# version ne peut pas partir en recette au nom d'une autre.
 set -euo pipefail
 
 MODE="${1:?usage: approbation.sh attendre|exiger sha256:<64 hex> [revision]}"
@@ -20,11 +20,15 @@ case "${MODE}" in
   *) echo "Mode inconnu : ${MODE} (attendre|exiger)" >&2; exit 2 ;;
 esac
 
-# REVISION est volontairement facultative et non envoyée : la route autoritative
-# GET /api/approbations/{digest} existe dans l'API actuelle.
-: "${REVISION}"
-CODE="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "${URL}" || true)"
+REPONSE="$(curl -sS -m 10 -w '\n%{http_code}' "${URL}" 2>/dev/null || true)"
+CODE="$(echo "${REPONSE}" | tail -1)"
+CORPS="$(echo "${REPONSE}" | head -n -1)"
 if [[ "${CODE}" == 200 ]]; then
+  AUTORISEE="$(echo "${CORPS}" | sed -n 's/.*"revision":"\([^"]*\)".*/\1/p')"
+  if [[ -n "${REVISION}" && "${AUTORISEE}" != "${REVISION}" ]]; then
+    echo "RECETTE BLOQUÉE : le digest ${DIGEST} est autorisé pour la révision ${AUTORISEE}, pas pour ${REVISION}" >&2
+    exit 1
+  fi
   echo "Digest autorisé par l'encadrant : ${DIGEST}"
   exit 0
 fi
