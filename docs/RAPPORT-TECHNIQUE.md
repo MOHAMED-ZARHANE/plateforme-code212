@@ -25,7 +25,7 @@ Après `mvn clean verify`, Jenkins construit l'image à partir du JAR testé. Le
 
 Les ressources de recette sont dans `deploy/recette/`: un Deployment, son Service et une Kustomization qui fixe l'image par digest. `argocd/application.yaml` relie le dépôt à ce chemin et crée le namespace de recette. La synchronisation Argo CD est manuelle afin que le contrôle d'approbation Jenkins précède toute mise en recette.
 
-`gitops-maj-digest.sh` remplace le digest dans l'espace de travail Jenkins et archive le patch sous `target/gitops/recette.patch`; il ne pousse pas de commit. `approbation.sh` interroge uniquement `GET /api/approbations/{digest}`; un digest non autorisé bloque la suite, y compris lorsqu'il est déjà présent dans Git. `recette-locale.sh` lance l'image référencée par digest, vérifie que l'ID de l'image du conteneur correspond à l'image résolue depuis cette référence, puis contrôle `/health`. Jenkins archive le digest observé, le résultat de santé et le patch. Pour qu'Argo CD lise la nouvelle version, un opérateur doit intégrer le patch approuvé dans un commit du dépôt surveillé, puis synchroniser l'application.
+`gitops-maj-digest.sh` remplace le digest dans l'espace de travail Jenkins et archive le patch sous `target/gitops/recette.patch`; il ne pousse pas de commit. `approbation.sh` interroge uniquement `GET /api/approbations/{digest}`; un digest non autorisé bloque la suite, y compris lorsqu'il est déjà présent dans Git. `recette-locale.sh` lit le digest de `deploy/recette/kustomization.yaml`, lance cette image sur le port 18080 (configurable par `RECETTE_PORT`), puis vérifie que le digest réellement lancé est celui déclaré et approuvé et que `/health` répond. Le résultat détaillé est écrit dans `target/recette/resultat.txt`. Pour qu'Argo CD lise une nouvelle version, un opérateur doit intégrer le patch approuvé dans un commit du dépôt surveillé, puis synchroniser l'application.
 
 Pour revenir à une version précédente, rétablir dans `deploy/recette/kustomization.yaml` son digest approuvé dans un nouveau commit, ou utiliser `git revert` sur le commit de promotion. Après approbation, synchroniser l'application Argo CD. L'historique Git conserve les deux versions et le changement de retour arrière.
 
@@ -33,7 +33,7 @@ Le digest initial du manifeste est une valeur d'amorçage nulle, pas une image l
 
 ## 05 — Version dégradée simulée
 
-`canary-comparer.sh` démarre deux conteneurs depuis le même digest : la référence avec `DELAI_MS=0` et la candidate avec le délai configuré (250 ms par défaut). Il envoie le même nombre de requêtes à `/api/soumissions`, relève chaque latence, puis vérifie que la moyenne candidate reflète le ralentissement. Le CSV détaillé et le résumé sont archivés sous `target/canary/`.
+`canary-comparer.sh` démarre deux conteneurs depuis le même digest : la version stable avec `DELAI_MS=0` et la candidate avec le délai configuré (250 ms par défaut). Il envoie 200 requêtes à `/api/soumissions` pour chaque version et calcule le p95. Si le p95 candidat dépasse 150 ms, la candidate est arrêtée et la stable reste disponible; sinon, la candidate respecte le seuil. Les mesures sont écrites dans `target/canary/mesures-stable.csv` et `target/canary/mesures-candidate.csv`; `target/canary/decision.md` contient les p50, p95 et la décision.
 
 `deploy/rollout/rollout.yaml` décrit le routage stable/canary d'Argo Rollouts; la révision candidate fixe `DELAI_MS=250` tandis que le ReplicaSet stable conserve son template antérieur. `analysis-template.yaml` vérifie la valeur `delaiMs` exposée par `/version`. Ces manifestes illustrent le contrôle côté cluster; ils ne sont pas appliqués par le pipeline sans installation d'Argo Rollouts. Comme pour la recette, remplacer le digest d'amorçage avant application.
 
@@ -50,7 +50,7 @@ Le digest initial du manifeste est une valeur d'amorçage nulle, pas une image l
 | Approbation de recette | Le contrôle interroge l'API de la plateforme et n'accepte que le digest autorisé. Il n'a pas été exécuté ici : l'API de la plateforme n'est pas démarrée. |
 | Recette sans cluster | Le script lance l'image déclarée par digest, compare l'identité de l'image du conteneur et vérifie `/health`. Le scénario n'a pas été exécuté ici faute d'image publiée et approuvée. |
 | Synchronisation Argo CD | Décrite par les manifestes, à exécuter dans un cluster configuré; synchronisation manuelle après approbation. |
-| Comparaison stable/candidate | Le script démarre deux conteneurs du même digest, ralentit la candidate et enregistre les mesures dans `target/canary/`. Cette comparaison n'a pas été lancée ici, faute d'image publiée. |
+| Comparaison stable/candidate | Le script envoie 200 requêtes par version et décide d'après le p95 (seuil 150 ms). Il produit deux CSV de mesures et `target/canary/decision.md`. La comparaison n'a pas été lancée ici, faute d'image publiée. |
 | Rollout Argo | Manifeste et analyse fournis; ils ne sont pas appliqués. La comparaison locale ne nécessite pas de cluster. |
 
 `bash -n scripts/*.sh` passe dans WSL. La vérification Maven complète doit être relancée dans un environnement où Testcontainers peut joindre un moteur Docker fonctionnel. Les captures de démonstration sont à joindre après exécution; aucune capture d'écran de run n'est incluse tant qu'elle n'a pas été produite.
@@ -61,5 +61,5 @@ Le digest initial du manifeste est une valeur d'amorçage nulle, pas une image l
 2. `02-image-digest.png` — digest, SBOM et provenance archivés.
 3. `03-approbation.png` — approbation du digest sur la plateforme.
 4. `04-recette-gitops.png` — digest déclaré dans Git et recette saine.
-5. `05-canary.png` — résumé de latence stable/candidate et CSV archivé.
+5. `05-canary.png` — `decision.md` et CSV stable/candidate archivés, avec le p95 et le seuil de 150 ms.
 6. `06-mesures.png` — rapport des mesures de livraison.

@@ -84,7 +84,7 @@ Le cache chaud réduit la phase Maven d'environ 75 s.
 
 1. Après un build accepté et l'approbation de l'encadrant, Jenkins appelle `scripts/gitops-maj-digest.sh` avec le digest du build. Le script modifie sa copie de `deploy/recette/kustomization.yaml` et archive `target/gitops/recette.patch`; il ne pousse pas le changement.
 2. Avec `RECETTE_DEPUIS_GIT=true`, Jenkins lit le digest déjà déclaré. `scripts/approbation.sh exiger` revalide ce digest contre `GET /api/approbations/{digest}`.
-3. `scripts/recette-locale.sh` démarre l'image par digest, compare l'image réellement associée au conteneur, puis attend une réponse saine sur `/health`.
+3. `scripts/recette-locale.sh` démarre sur le port 18080 l'image au digest déclaré dans Git, compare le digest réellement lancé au digest déclaré et approuvé, puis contrôle `/health`. Le résultat complet est dans `target/recette/resultat.txt`.
 4. Pour que GitOps voie le nouveau digest, récupérer le patch archivé, l'intégrer dans un commit du dépôt surveillé, puis examiner l'application `code212-recette` et lancer une synchronisation manuelle après l'approbation. La synchronisation automatique reste désactivée pour empêcher un digest non approuvé d'être appliqué avant Jenkins.
 5. Pour le retour arrière, créer un nouveau commit qui restaure le digest antérieur approuvé, ou utiliser `git revert` sur le commit de promotion. Vérifier le nouveau digest et l'approbation, puis synchroniser de nouveau.
 
@@ -92,7 +92,7 @@ La Kustomization du dépôt contient un digest d'amorçage nul. Remplacer cette 
 
 ## Ch05 — Version dégradée
 
-Jenkins fournit `DELAI_CANDIDATE_MS` à `scripts/canary-comparer.sh` (250 ms par défaut dans `demo/scenario.env`). Le script démarre deux conteneurs du même digest, utilise `DELAI_MS=0` sur la référence et le délai demandé sur la candidate, puis envoie 12 requêtes identiques à chaque conteneur. Les mesures sont dans `target/canary/comparaison.csv` et le verdict dans `target/canary/resume.txt`.
+Jenkins fournit `DELAI_CANDIDATE_MS` à `scripts/canary-comparer.sh` (250 ms par défaut dans `demo/scenario.env`). Le script démarre deux conteneurs du même digest, utilise `DELAI_MS=0` sur la stable et le délai demandé sur la candidate, puis envoie 200 requêtes à `/api/soumissions` pour chacune. La décision repose sur le p95 candidat : p95 ≤ 150 ms, la candidate respecte le seuil; p95 > 150 ms, elle est arrêtée et la stable reste disponible. Les résultats sont `target/canary/mesures-stable.csv`, `target/canary/mesures-candidate.csv` et `target/canary/decision.md`.
 
 Les fichiers `deploy/rollout/rollout.yaml` et `analysis-template.yaml` montrent une alternative Argo Rollouts pour un cluster muni du contrôleur. L'analyse lit `/version` et vérifie le délai déclaré de la candidate. Remplacer le digest d'amorçage par un digest d'image réel avant application. Le pipeline actuel exécute la comparaison Docker locale; il ne déploie pas le Rollout.
 
@@ -106,7 +106,7 @@ Jenkins archive les événements du run et calcule le rapport de livraison. Pour
 | `02-image-digest.png` | Digest, SBOM et provenance archivés |
 | `03-approbation.png` | Digest autorisé dans l'interface de la plateforme |
 | `04-recette-gitops.png` | Référence par digest et état de santé de la recette |
-| `05-canary.png` | Résumé de comparaison et CSV de latences |
+| `05-canary.png` | `decision.md`, p95 et les deux CSV de latences |
 | `06-mesures.png` | Rapport des mesures et événements du run |
 
 Les captures doivent correspondre à des exécutions réelles de votre instance. Ne pas présenter les manifestes ou les exemples comme preuves d'un déploiement cluster effectué.
