@@ -1,0 +1,609 @@
+Started by user Rokhaya Gueye
+Obtained Jenkinsfile from git https://github.com/MOHAMED-ZARHANE/plateforme-code212.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/code212-ch03
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] checkout
+[2026-12-29T15:57:21.620Z] Selected Git installation does not exist. Using Default
+[2026-12-29T15:57:21.624Z] The recommended git tool is: NONE
+[2026-12-29T15:57:21.624Z] No credentials specified
+[2026-12-29T15:57:21.625Z]  > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/code212-ch03/.git # timeout=10
+[2026-12-29T15:57:21.644Z] Fetching changes from the remote Git repository
+[2026-12-29T15:57:21.646Z]  > git config remote.origin.url https://github.com/MOHAMED-ZARHANE/plateforme-code212.git # timeout=10
+[2026-12-29T15:57:21.662Z] Fetching upstream changes from https://github.com/MOHAMED-ZARHANE/plateforme-code212.git
+[2026-12-29T15:57:21.663Z]  > git --version # timeout=10
+[2026-12-29T15:57:21.677Z]  > git --version # 'git version 2.47.3'
+[2026-12-29T15:57:21.677Z]  > git fetch --tags --force --progress -- https://github.com/MOHAMED-ZARHANE/plateforme-code212.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-29T15:57:22.307Z]  > git rev-parse refs/remotes/origin/main^{commit} # timeout=10
+[2026-12-29T15:57:22.321Z] Checking out Revision eaa02e81acddf153b1362ee9d8fd0a430a1d973e (refs/remotes/origin/main)
+[2026-12-29T15:57:22.321Z]  > git config core.sparsecheckout # timeout=10
+[2026-12-29T15:57:22.334Z]  > git checkout -f eaa02e81acddf153b1362ee9d8fd0a430a1d973e # timeout=10
+[2026-12-29T15:57:22.363Z] Commit message: "Merge pull request #5 from MOHAMED-ZARHANE/parcours-v1-v2-v3"
+[2026-12-29T15:57:22.366Z]  > git rev-list --no-walk eaa02e81acddf153b1362ee9d8fd0a430a1d973e # timeout=10
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+[2026-12-29T15:57:22.866Z] + git rev-parse HEAD
+[Pipeline] fileExists
+[Pipeline] readFile
+[Pipeline] fileExists
+[Pipeline] readFile
+[Pipeline] sh
+[2026-12-29T15:57:23.599Z] + curl -fsS -m 10 -o /dev/null http://host.docker.internal:8090/api/projets/code212-projets/revisions/eaa02e81acddf153b1362ee9d8fd0a430a1d973e
+[2026-12-29T15:57:23.599Z] curl: (7) Failed to connect to host.docker.internal port 8090 after 14 ms: Could not connect to server
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] sh
+[2026-12-29T15:57:23.968Z] + rm -rf mesures-run
+[2026-12-29T15:57:23.968Z] + echo Révision eaa02e81acddf153b1362ee9d8fd0a430a1d973e · version socle · soumise sur la plateforme : false
+[2026-12-29T15:57:23.968Z] Révision eaa02e81acddf153b1362ee9d8fd0a430a1d973e · version socle · soumise sur la plateforme : false
+[2026-12-29T15:57:23.968Z] + echo Scénario : contrat sans commit=false · image candidate=localhost:5000/code212-projets@sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5 · recette depuis Git=false · délai candidate=0 ms · cache=chaud
+[2026-12-29T15:57:23.968Z] Scénario : contrat sans commit=false · image candidate=localhost:5000/code212-projets@sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5 · recette depuis Git=false · délai candidate=0 ms · cache=chaud
+[2026-12-29T15:57:23.968Z] + bash scripts/evenements-run.sh socle COMMIT
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Prérequis)
+[Pipeline] sh
+[2026-12-29T15:57:24.376Z] + java -version
+[2026-12-29T15:57:24.376Z] openjdk version "17.0.18" 2026-01-20
+[2026-12-29T15:57:24.376Z] OpenJDK Runtime Environment Temurin-17.0.18+8 (build 17.0.18+8)
+[2026-12-29T15:57:24.376Z] OpenJDK 64-Bit Server VM Temurin-17.0.18+8 (build 17.0.18+8, mixed mode)
+[2026-12-29T15:57:24.376Z] + mvn -v
+[2026-12-29T15:57:24.927Z] Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+[2026-12-29T15:57:24.927Z] Maven home: /opt/apache-maven-3.9.11
+[2026-12-29T15:57:24.927Z] Java version: 17.0.18, vendor: Eclipse Adoptium, runtime: /opt/java/openjdk
+[2026-12-29T15:57:24.927Z] Default locale: en, platform encoding: UTF-8
+[2026-12-29T15:57:24.927Z] OS name: "linux", version: "6.6.87.2-microsoft-standard-wsl2", arch: "amd64", family: "unix"
+[2026-12-29T15:57:24.927Z] + docker version --format Docker {{.Server.Version}}
+[2026-12-29T15:57:24.927Z] Docker 29.1.3
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (01-02 · Build, tests et contrats)
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+[2026-12-29T15:57:25.410Z] + mvn -B clean verify -Dcontrat.sans.commit=false
+[2026-12-29T15:57:27.274Z] [INFO] Scanning for projects...
+[2026-12-29T15:57:27.274Z] [INFO] 
+[2026-12-29T15:57:27.274Z] [INFO] -------------------< ma.uca.code212:code212-projets >-------------------
+[2026-12-29T15:57:27.274Z] [INFO] Building Code 212 Projets 1.0.0
+[2026-12-29T15:57:27.274Z] [INFO]   from pom.xml
+[2026-12-29T15:57:27.274Z] [INFO] --------------------------------[ jar ]---------------------------------
+[2026-12-29T15:57:29.141Z] [INFO] 
+[2026-12-29T15:57:29.141Z] [INFO] --- clean:3.2.0:clean (default-clean) @ code212-projets ---
+[2026-12-29T15:57:29.393Z] [INFO] Deleting /var/jenkins_home/workspace/code212-ch03/target
+[2026-12-29T15:57:29.393Z] [INFO] 
+[2026-12-29T15:57:29.393Z] [INFO] --- jacoco:0.8.12:prepare-agent (prepare-agent) @ code212-projets ---
+[2026-12-29T15:57:29.947Z] [INFO] argLine set to -javaagent:/var/jenkins_home/.m2/repository/org/jacoco/org.jacoco.agent/0.8.12/org.jacoco.agent-0.8.12-runtime.jar=destfile=/var/jenkins_home/workspace/code212-ch03/target/jacoco.exec
+[2026-12-29T15:57:29.947Z] [INFO] 
+[2026-12-29T15:57:29.947Z] [INFO] --- resources:3.3.1:resources (default-resources) @ code212-projets ---
+[2026-12-29T15:57:29.947Z] [INFO] Copying 2 resources from src/main/resources to target/classes
+[2026-12-29T15:57:29.947Z] [INFO] 
+[2026-12-29T15:57:29.947Z] [INFO] --- compiler:3.13.0:compile (default-compile) @ code212-projets ---
+[2026-12-29T15:57:30.501Z] [INFO] Recompiling the module because of changed source code.
+[2026-12-29T15:57:30.501Z] [INFO] Compiling 19 source files with javac [debug release 17] to target/classes
+[2026-12-29T15:57:34.634Z] [INFO] 
+[2026-12-29T15:57:34.634Z] [INFO] --- resources:3.3.1:testResources (default-testResources) @ code212-projets ---
+[2026-12-29T15:57:34.634Z] [INFO] skip non existing resourceDirectory /var/jenkins_home/workspace/code212-ch03/src/test/resources
+[2026-12-29T15:57:34.635Z] [INFO] 
+[2026-12-29T15:57:34.635Z] [INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ code212-projets ---
+[2026-12-29T15:57:34.635Z] [INFO] Recompiling the module because of changed dependency.
+[2026-12-29T15:57:34.635Z] [INFO] Compiling 5 source files with javac [debug release 17] to target/test-classes
+[2026-12-29T15:57:35.548Z] [INFO] 
+[2026-12-29T15:57:35.548Z] [INFO] --- surefire:3.5.2:test (default-test) @ code212-projets ---
+[2026-12-29T15:57:35.800Z] [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[2026-12-29T15:57:36.052Z] [INFO] 
+[2026-12-29T15:57:36.052Z] [INFO] -------------------------------------------------------
+[2026-12-29T15:57:36.052Z] [INFO]  T E S T S
+[2026-12-29T15:57:36.052Z] [INFO] -------------------------------------------------------
+[2026-12-29T15:57:40.180Z] [INFO] Running ma.uca.code212.soumissions.ServiceSoumissionsTest
+[2026-12-29T15:57:40.180Z] [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.529 s -- in ma.uca.code212.soumissions.ServiceSoumissionsTest
+[2026-12-29T15:57:40.180Z] [INFO] Running ma.uca.code212.mesure.MesureLivraisonTest
+[2026-12-29T15:57:40.180Z] [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.094 s -- in ma.uca.code212.mesure.MesureLivraisonTest
+[2026-12-29T15:57:40.180Z] [INFO] Running ma.uca.code212.contrat.ResultatBuildConsommateurPactTest
+[2026-12-29T15:57:45.377Z] [Thread-3] WARN au.com.dius.pact.core.support.Metrics - 
+[2026-12-29T15:57:45.377Z]             Please note: we are tracking events anonymously to gather important usage statistics like JVM version
+[2026-12-29T15:57:45.377Z]             and operating system. To disable tracking, set the 'pact_do_not_track' system property or environment
+[2026-12-29T15:57:45.377Z]             variable to 'true'.
+[2026-12-29T15:57:45.377Z]             
+[2026-12-29T15:57:45.377Z] [main] INFO au.com.dius.pact.consumer.junit5.PactConsumerTestExt$Companion - Writing pacts out to default directory
+[2026-12-29T15:57:46.290Z] [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.225 s -- in ma.uca.code212.contrat.ResultatBuildConsommateurPactTest
+[2026-12-29T15:57:46.541Z] [INFO] 
+[2026-12-29T15:57:46.541Z] [INFO] Results:
+[2026-12-29T15:57:46.541Z] [INFO] 
+[2026-12-29T15:57:46.541Z] [INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
+[2026-12-29T15:57:46.541Z] [INFO] 
+[2026-12-29T15:57:46.541Z] [INFO] 
+[2026-12-29T15:57:46.541Z] [INFO] --- jar:3.4.2:jar (default-jar) @ code212-projets ---
+[2026-12-29T15:57:47.093Z] [INFO] Building jar: /var/jenkins_home/workspace/code212-ch03/target/code212-projets.jar
+[2026-12-29T15:57:47.093Z] [INFO] 
+[2026-12-29T15:57:47.093Z] [INFO] --- dependency:3.8.1:copy-dependencies (copier-dependances) @ code212-projets ---
+[2026-12-29T15:57:48.440Z] [INFO] 
+[2026-12-29T15:57:48.440Z] [INFO] --- cyclonedx:2.9.1:makeBom (default) @ code212-projets ---
+[2026-12-29T15:57:48.440Z] [INFO] CycloneDX: Resolving Dependencies
+[2026-12-29T15:57:56.474Z] [INFO] CycloneDX: Creating BOM version 1.6 with 11 component(s)
+[2026-12-29T15:57:57.028Z] [INFO] CycloneDX: Writing and validating BOM (XML): /var/jenkins_home/workspace/code212-ch03/target/sbom.xml
+[2026-12-29T15:57:57.582Z] [INFO]            attaching as code212-projets-1.0.0-cyclonedx.xml
+[2026-12-29T15:57:57.582Z] [INFO] CycloneDX: Writing and validating BOM (JSON): /var/jenkins_home/workspace/code212-ch03/target/sbom.json
+[2026-12-29T15:57:58.135Z] [WARNING] Unknown keyword meta:enum - you should define your own Meta Schema. If the keyword is irrelevant for validation, just use a NonValidationKeyword or if it should generate annotations AnnotationKeyword
+[2026-12-29T15:57:58.135Z] [WARNING] Unknown keyword deprecated - you should define your own Meta Schema. If the keyword is irrelevant for validation, just use a NonValidationKeyword or if it should generate annotations AnnotationKeyword
+[2026-12-29T15:57:58.135Z] [INFO]            attaching as code212-projets-1.0.0-cyclonedx.json
+[2026-12-29T15:57:58.135Z] [INFO] 
+[2026-12-29T15:57:58.135Z] [INFO] --- failsafe:3.5.2:integration-test (default) @ code212-projets ---
+[2026-12-29T15:57:58.388Z] [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[2026-12-29T15:57:58.388Z] [WARNING] System property [contrat.sans.commit] overwritten by user properties from Maven session
+[2026-12-29T15:57:58.388Z] [INFO] 
+[2026-12-29T15:57:58.388Z] [INFO] -------------------------------------------------------
+[2026-12-29T15:57:58.388Z] [INFO]  T E S T S
+[2026-12-29T15:57:58.388Z] [INFO] -------------------------------------------------------
+[2026-12-29T15:58:02.524Z] [INFO] Running ma.uca.code212.soumissions.DepotJdbcIT
+[2026-12-29T15:58:02.524Z] [main] INFO org.testcontainers.images.PullPolicy - Image pull policy will be performed by: DefaultPullPolicy()
+[2026-12-29T15:58:02.524Z] [main] INFO org.testcontainers.utility.ImageNameSubstitutor - Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+[2026-12-29T15:58:02.524Z] [main] INFO org.testcontainers.DockerClientFactory - Testcontainers version: 1.20.4
+[2026-12-29T15:58:03.869Z] [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy - Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+[2026-12-29T15:58:05.216Z] [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy - Found Docker environment with local Unix socket (unix:///var/run/docker.sock)
+[2026-12-29T15:58:05.216Z] [main] INFO org.testcontainers.DockerClientFactory - Docker host IP address is host.docker.internal
+[2026-12-29T15:58:05.216Z] [main] INFO org.testcontainers.DockerClientFactory - Connected to docker: 
+[2026-12-29T15:58:05.216Z]   Server Version: 29.1.3
+[2026-12-29T15:58:05.216Z]   API Version: 1.52
+[2026-12-29T15:58:05.216Z]   Operating System: Docker Desktop
+[2026-12-29T15:58:05.216Z]   Total Memory: 7795 MB
+[2026-12-29T15:58:05.216Z]   Labels: 
+[2026-12-29T15:58:05.216Z]     com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+[2026-12-29T15:58:05.770Z] [main] INFO tc.testcontainers/ryuk:0.11.0 - Creating container for image: testcontainers/ryuk:0.11.0
+[2026-12-29T15:58:05.770Z] [main] INFO org.testcontainers.utility.RegistryAuthLocator - Failure when attempting to lookup auth config. Please ignore if you don't have images in an authenticated registry. Details: (dockerImageName: testcontainers/ryuk:0.11.0, configFile: /var/jenkins_home/.docker/config.json, configEnv: DOCKER_AUTH_CONFIG). Falling back to docker-java default behaviour. Exception message: Status 404: No config supplied. Checked in order: /var/jenkins_home/.docker/config.json (file not found), DOCKER_AUTH_CONFIG (not set)
+[2026-12-29T15:58:06.323Z] [main] INFO tc.testcontainers/ryuk:0.11.0 - Container testcontainers/ryuk:0.11.0 is starting: c45f75d4a708a54ce57b3f55ceeae4912ef67c0aeb3c0f133566c00806b3d864
+[2026-12-29T15:58:08.188Z] [main] INFO tc.testcontainers/ryuk:0.11.0 - Container testcontainers/ryuk:0.11.0 started in PT2.197288745S
+[2026-12-29T15:58:08.188Z] [main] INFO org.testcontainers.utility.RyukResourceReaper - Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+[2026-12-29T15:58:08.188Z] [main] INFO org.testcontainers.DockerClientFactory - Checking the system...
+[2026-12-29T15:58:08.188Z] [main] INFO org.testcontainers.DockerClientFactory - ✔︎ Docker server version should be at least 1.6.0
+[2026-12-29T15:58:08.188Z] [main] INFO tc.postgres:16-alpine - Creating container for image: postgres:16-alpine
+[2026-12-29T15:58:08.188Z] [main] INFO tc.postgres:16-alpine - Container postgres:16-alpine is starting: 5bca149dc433839bdd16beabf696c1a3a11e6c64454274b142e1474f43ceb8d5
+[2026-12-29T15:58:12.315Z] [main] INFO tc.postgres:16-alpine - Container postgres:16-alpine started in PT4.14969929S
+[2026-12-29T15:58:12.315Z] [main] INFO tc.postgres:16-alpine - Container is started (JDBC URL: jdbc:postgresql://host.docker.internal:56708/test?loggerLevel=OFF)
+[2026-12-29T15:58:13.228Z] [main] INFO org.flywaydb.core.FlywayExecutor - Database: jdbc:postgresql://host.docker.internal:56708/test?loggerLevel=OFF (PostgreSQL 16.16)
+[2026-12-29T15:58:13.479Z] [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory - Schema history table "public"."flyway_schema_history" does not exist yet
+[2026-12-29T15:58:13.479Z] [main] INFO org.flywaydb.core.internal.command.DbValidate - Successfully validated 2 migrations (execution time 00:00.038s)
+[2026-12-29T15:58:13.479Z] [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory - Creating Schema History table "public"."flyway_schema_history" ...
+[2026-12-29T15:58:13.479Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Current version of schema "public": << Empty Schema >>
+[2026-12-29T15:58:13.730Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Migrating schema "public" to version "1 - creer soumissions"
+[2026-12-29T15:58:13.730Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Migrating schema "public" to version "2 - creer evenements"
+[2026-12-29T15:58:13.980Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Successfully applied 2 migrations to schema "public", now at version v2 (execution time 00:00.078s)
+[2026-12-29T15:58:14.231Z] [main] INFO org.flywaydb.core.FlywayExecutor - Database: jdbc:postgresql://host.docker.internal:56708/test?loggerLevel=OFF (PostgreSQL 16.16)
+[2026-12-29T15:58:14.231Z] [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory - Schema history table "public"."flyway_schema_history" does not exist yet
+[2026-12-29T15:58:14.231Z] [main] INFO org.flywaydb.core.internal.command.DbValidate - Successfully validated 2 migrations (execution time 00:00.010s)
+[2026-12-29T15:58:14.231Z] [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory - Creating Schema History table "public"."flyway_schema_history" ...
+[2026-12-29T15:58:14.231Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Current version of schema "public": << Empty Schema >>
+[2026-12-29T15:58:14.231Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Migrating schema "public" to version "1 - creer soumissions"
+[2026-12-29T15:58:14.482Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Migrating schema "public" to version "2 - creer evenements"
+[2026-12-29T15:58:14.482Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Successfully applied 2 migrations to schema "public", now at version v2 (execution time 00:00.046s)
+[2026-12-29T15:58:14.732Z] [main] INFO org.flywaydb.core.FlywayExecutor - Database: jdbc:postgresql://host.docker.internal:56708/test?loggerLevel=OFF (PostgreSQL 16.16)
+[2026-12-29T15:58:14.983Z] [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory - Schema history table "public"."flyway_schema_history" does not exist yet
+[2026-12-29T15:58:14.983Z] [main] INFO org.flywaydb.core.internal.command.DbValidate - Successfully validated 2 migrations (execution time 00:00.012s)
+[2026-12-29T15:58:14.983Z] [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory - Creating Schema History table "public"."flyway_schema_history" ...
+[2026-12-29T15:58:14.983Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Current version of schema "public": << Empty Schema >>
+[2026-12-29T15:58:14.983Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Migrating schema "public" to version "1 - creer soumissions"
+[2026-12-29T15:58:14.983Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Migrating schema "public" to version "2 - creer evenements"
+[2026-12-29T15:58:15.234Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Successfully applied 2 migrations to schema "public", now at version v2 (execution time 00:00.068s)
+[2026-12-29T15:58:16.146Z] [main] INFO org.flywaydb.core.FlywayExecutor - Database: jdbc:postgresql://host.docker.internal:56708/test?loggerLevel=OFF (PostgreSQL 16.16)
+[2026-12-29T15:58:16.146Z] [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory - Schema history table "public"."flyway_schema_history" does not exist yet
+[2026-12-29T15:58:16.146Z] [main] INFO org.flywaydb.core.internal.command.DbValidate - Successfully validated 2 migrations (execution time 00:00.018s)
+[2026-12-29T15:58:16.146Z] [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory - Creating Schema History table "public"."flyway_schema_history" ...
+[2026-12-29T15:58:16.146Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Current version of schema "public": << Empty Schema >>
+[2026-12-29T15:58:16.397Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Migrating schema "public" to version "1 - creer soumissions"
+[2026-12-29T15:58:16.397Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Migrating schema "public" to version "2 - creer evenements"
+[2026-12-29T15:58:16.398Z] [main] INFO org.flywaydb.core.internal.command.DbMigrate - Successfully applied 2 migrations to schema "public", now at version v2 (execution time 00:00.083s)
+[2026-12-29T15:58:17.310Z] [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.36 s -- in ma.uca.code212.soumissions.DepotJdbcIT
+[2026-12-29T15:58:17.310Z] [INFO] Running ma.uca.code212.contrat.ResultatBuildFournisseurPactIT
+[2026-12-29T15:58:17.310Z] Fournisseur resultat-build démarré
+[2026-12-29T15:58:19.796Z] [main] INFO au.com.dius.pact.provider.junit5.PactVerificationStateChangeExtension$Companion - Invoking state change method 'le build 22 a réussi pour le commit 2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c':SETUP
+[2026-12-29T15:58:20.047Z] 
+[2026-12-29T15:58:20.047Z] Verifying a pact between plateforme-code212 and resultat-build
+[2026-12-29T15:58:20.047Z]   [Using File target/pacts/plateforme-code212-resultat-build.json]
+[2026-12-29T15:58:20.047Z]   Given le build 22 a réussi pour le commit 2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c
+[2026-12-29T15:58:20.047Z]   une demande du résultat du build 22
+[2026-12-29T15:58:20.047Z] [Thread-4] WARN au.com.dius.pact.core.support.Metrics - 
+[2026-12-29T15:58:20.047Z]             Please note: we are tracking events anonymously to gather important usage statistics like JVM version
+[2026-12-29T15:58:20.047Z]             and operating system. To disable tracking, set the 'pact_do_not_track' system property or environment
+[2026-12-29T15:58:20.047Z]             variable to 'true'.
+[2026-12-29T15:58:20.047Z]             
+[2026-12-29T15:58:20.600Z]     returns a response which
+[2026-12-29T15:58:20.600Z]       has status code 200 (OK)
+[2026-12-29T15:58:20.600Z]       has a matching body (OK)
+[2026-12-29T15:58:20.600Z] [main] WARN au.com.dius.pact.provider.DefaultTestResultAccumulator - Skipping publishing of verification results as it has been disabled (pact.verifier.publishResults is not 'true')
+[2026-12-29T15:58:20.600Z] [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.434 s -- in ma.uca.code212.contrat.ResultatBuildFournisseurPactIT
+[2026-12-29T15:58:20.853Z] [INFO] 
+[2026-12-29T15:58:20.853Z] [INFO] Results:
+[2026-12-29T15:58:20.853Z] [INFO] 
+[2026-12-29T15:58:20.853Z] [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[2026-12-29T15:58:20.853Z] [INFO] 
+[2026-12-29T15:58:20.853Z] [INFO] 
+[2026-12-29T15:58:20.853Z] [INFO] --- failsafe:3.5.2:verify (default) @ code212-projets ---
+[2026-12-29T15:58:21.105Z] [INFO] 
+[2026-12-29T15:58:21.105Z] [INFO] --- jacoco:0.8.12:report (report) @ code212-projets ---
+[2026-12-29T15:58:21.105Z] [INFO] Loading execution data file /var/jenkins_home/workspace/code212-ch03/target/jacoco.exec
+[2026-12-29T15:58:21.356Z] [INFO] Analyzed bundle 'Code 212 Projets' with 20 classes
+[2026-12-29T15:58:21.608Z] [INFO] ------------------------------------------------------------------------
+[2026-12-29T15:58:21.608Z] [INFO] BUILD SUCCESS
+[2026-12-29T15:58:21.608Z] [INFO] ------------------------------------------------------------------------
+[2026-12-29T15:58:21.608Z] [INFO] Total time:  54.241 s
+[2026-12-29T15:58:21.608Z] [INFO] Finished at: 2026-12-29T15:58:21Z
+[2026-12-29T15:58:21.608Z] [INFO] ------------------------------------------------------------------------
+[Pipeline] sh
+[2026-12-29T15:58:22.009Z] + mkdir -p target/mesures
+[2026-12-29T15:58:22.009Z] + echo run,phase,build,duree_secondes,cache
+[2026-12-29T15:58:22.009Z] + echo 2,apres,2,56,chaud
+[Pipeline] }
+[Pipeline] // script
+Post stage
+[Pipeline] junit
+[2026-12-29T15:58:22.189Z] Recording test results
+[2026-12-29T15:58:22.231Z] [Checks API] No suitable checks publisher found.
+[Pipeline] archiveArtifacts
+[2026-12-29T15:58:22.278Z] Archiving artifacts
+[Pipeline] sh
+[2026-12-29T15:58:22.629Z] + bash scripts/evenements-run.sh socle BUILD_OK
+[Pipeline] sh
+[2026-12-29T15:58:22.979Z] + bash scripts/plateforme.sh build {"commit":"eaa02e81acddf153b1362ee9d8fd0a430a1d973e","buildNumber":2,"passed":true}
+[2026-12-29T15:58:22.979Z] Plateforme build → HTTP 000 : curl: (7) Failed to connect to host.docker.internal port 8090 after 12 ms: Could not connect to server
+[2026-12-29T15:58:22.980Z] Plateforme injoignable ou action refusée (voir ci-dessus).
+[Pipeline] recordCoverage
+[2026-12-29T15:58:23.109Z] [Coverage] Recording coverage results
+[2026-12-29T15:58:23.109Z] [Coverage] Creating parser for JaCoCo Coverage Reports
+[2026-12-29T15:58:23.109Z] [Coverage] Searching for all files in '/var/jenkins_home/workspace/code212-ch03' that match the pattern 'target/site/jacoco/jacoco.xml'
+[2026-12-29T15:58:23.109Z] [Coverage] Traversing of symbolic links: enabled
+[2026-12-29T15:58:23.109Z] [Coverage] -> found 1 file
+[2026-12-29T15:58:23.109Z] [Coverage] Successfully parsed file '/var/jenkins_home/workspace/code212-ch03/target/site/jacoco/jacoco.xml'
+[2026-12-29T15:58:23.109Z] [Coverage] Module Coverage: 100.00% (1/1)
+[2026-12-29T15:58:23.109Z] [Coverage] Package Coverage: 80.00% (4/5)
+[2026-12-29T15:58:23.109Z] [Coverage] File Coverage: 77.78% (14/18)
+[2026-12-29T15:58:23.109Z] [Coverage] Class Coverage: 80.00% (16/20)
+[2026-12-29T15:58:23.109Z] [Coverage] Method Coverage: 64.12% (84/131)
+[2026-12-29T15:58:23.109Z] [Coverage] Line Coverage: 51.75% (311/601)
+[2026-12-29T15:58:23.109Z] [Coverage] Branch Coverage: 36.59% (90/246)
+[2026-12-29T15:58:23.109Z] [Coverage] Instruction Coverage: 50.51% (1746/3457)
+[2026-12-29T15:58:23.109Z] [Coverage] Lines of Code: 601
+[2026-12-29T15:58:23.109Z] [Coverage] Cyclomatic Complexity: 258
+[2026-12-29T15:58:23.109Z] [Coverage] Successfully processed file 'target/site/jacoco/jacoco.xml'
+[2026-12-29T15:58:23.114Z] [Coverage] Resolving source code files...
+[2026-12-29T15:58:23.115Z] [Coverage] Searching for source code files in '/var/jenkins_home/workspace/code212-ch03/src/main/java'
+[2026-12-29T15:58:23.115Z] [Coverage] -> resolved absolute paths for all 19 source files
+[2026-12-29T15:58:23.115Z] [Coverage] Making paths of 19 source code files relative to workspace root...
+[2026-12-29T15:58:23.279Z] [Checks API] No suitable checks publisher found.
+[2026-12-29T15:58:23.279Z] [Coverage] Obtaining result action of reference build
+[2026-12-29T15:58:23.279Z] [Coverage] Reference build recorder is not configured
+[2026-12-29T15:58:23.279Z] [Coverage] -> Found no reference build
+[2026-12-29T15:58:23.279Z] [Coverage] No quality gates have been set - skipping
+[2026-12-29T15:58:23.279Z] [Coverage] Executing source code painting...
+[2026-12-29T15:58:23.279Z] [Coverage] Painting 19 source files on agent
+[2026-12-29T15:58:23.279Z] [Coverage] -> finished painting successfully
+[2026-12-29T15:58:23.279Z] [Coverage] -> zipping sources from folder '/var/jenkins_home/workspace/code212-ch03/coverage' as '/var/jenkins_home/workspace/code212-ch03/coverage-sources.zip'
+[2026-12-29T15:58:23.279Z] [Coverage] Copying painted sources from agent to build folder
+[2026-12-29T15:58:23.279Z] [Coverage] -> extracting...
+[2026-12-29T15:58:23.279Z] [Coverage] -> done
+[2026-12-29T15:58:23.279Z] [Coverage] Deleting source code files of build #1
+[2026-12-29T15:58:23.279Z] [Coverage] Finished coverage processing - adding the action to the build...
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (03 · Image, digest et SBOM)
+[Pipeline] sh
+[2026-12-29T15:58:23.766Z] + bash scripts/image-publier.sh
+[2026-12-29T15:58:24.680Z] #0 building with "default" instance using docker driver
+[2026-12-29T15:58:24.680Z] 
+[2026-12-29T15:58:24.680Z] #1 [internal] load build definition from Dockerfile
+[2026-12-29T15:58:24.680Z] #1 transferring dockerfile: 759B 0.0s done
+[2026-12-29T15:58:24.680Z] #1 DONE 0.0s
+[2026-12-29T15:58:24.680Z] 
+[2026-12-29T15:58:24.680Z] #2 [internal] load metadata for docker.io/library/eclipse-temurin:17-jre
+[2026-12-29T15:58:26.026Z] #2 DONE 1.4s
+[2026-12-29T15:58:26.026Z] 
+[2026-12-29T15:58:26.026Z] #3 [internal] load .dockerignore
+[2026-12-29T15:58:26.026Z] #3 transferring context: 83B done
+[2026-12-29T15:58:26.026Z] #3 DONE 0.0s
+[2026-12-29T15:58:26.026Z] 
+[2026-12-29T15:58:26.026Z] #4 [internal] load build context
+[2026-12-29T15:58:26.026Z] #4 transferring context: 55.15kB 0.0s done
+[2026-12-29T15:58:26.026Z] #4 DONE 0.0s
+[2026-12-29T15:58:26.026Z] 
+[2026-12-29T15:58:26.026Z] #5 [1/4] FROM docker.io/library/eclipse-temurin:17-jre@sha256:7b3f930567d8ba7b2abb76dda6a57a4ee8d626e561358e59913dd10a86284acf
+[2026-12-29T15:58:26.026Z] #5 resolve docker.io/library/eclipse-temurin:17-jre@sha256:7b3f930567d8ba7b2abb76dda6a57a4ee8d626e561358e59913dd10a86284acf 0.0s done
+[2026-12-29T15:58:26.026Z] #5 DONE 0.0s
+[2026-12-29T15:58:26.026Z] 
+[2026-12-29T15:58:26.026Z] #6 [2/4] WORKDIR /app
+[2026-12-29T15:58:26.026Z] #6 CACHED
+[2026-12-29T15:58:26.026Z] 
+[2026-12-29T15:58:26.026Z] #7 [3/4] COPY target/lib/ lib/
+[2026-12-29T15:58:26.026Z] #7 CACHED
+[2026-12-29T15:58:26.026Z] 
+[2026-12-29T15:58:26.026Z] #8 [4/4] COPY target/code212-projets.jar app.jar
+[2026-12-29T15:58:26.026Z] #8 DONE 0.0s
+[2026-12-29T15:58:26.277Z] 
+[2026-12-29T15:58:26.277Z] #9 exporting to image
+[2026-12-29T15:58:26.277Z] #9 exporting layers 0.1s done
+[2026-12-29T15:58:26.277Z] #9 exporting manifest sha256:1d8762abeefb67dcf4486a9560869a0efd70d281a5c99b33a1379828e90d1f2c 0.0s done
+[2026-12-29T15:58:26.277Z] #9 exporting config sha256:a379ebb756047d151243cf2e74b40e3081db42fb5ed2d6cb2443703e4e3f97d6 0.0s done
+[2026-12-29T15:58:26.277Z] #9 exporting attestation manifest sha256:6b523908340808230873bd61f2c06031f0ae59b5c5d2c4cdd332c71d924ba034 0.0s done
+[2026-12-29T15:58:26.277Z] #9 exporting manifest list sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33
+[2026-12-29T15:58:26.528Z] #9 exporting manifest list sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33 0.0s done
+[2026-12-29T15:58:26.528Z] #9 naming to localhost:5000/code212-projets:eaa02e81acdd done
+[2026-12-29T15:58:26.528Z] #9 unpacking to localhost:5000/code212-projets:eaa02e81acdd 0.0s done
+[2026-12-29T15:58:26.528Z] #9 naming to localhost:5000/code212-projets:build-2 done
+[2026-12-29T15:58:26.528Z] #9 unpacking to localhost:5000/code212-projets:build-2 0.0s done
+[2026-12-29T15:58:26.528Z] #9 DONE 0.4s
+[2026-12-29T15:58:27.081Z] The push refers to repository [localhost:5000/code212-projets]
+[2026-12-29T15:58:27.081Z] 061e132f6062: Waiting
+[2026-12-29T15:58:27.081Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:27.081Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:27.081Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:27.113Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:27.113Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:27.113Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:27.113Z] 07873f573b71: Waiting
+[2026-12-29T15:58:27.113Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:27.113Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:27.367Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:27.369Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:27.369Z] 061e132f6062: Waiting
+[2026-12-29T15:58:27.370Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:27.370Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:27.370Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:27.370Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:27.370Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:27.370Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:27.370Z] 07873f573b71: Waiting
+[2026-12-29T15:58:27.370Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:27.370Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:27.370Z] 061e132f6062: Waiting
+[2026-12-29T15:58:27.370Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:27.370Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:27.370Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:27.370Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:27.370Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:27.370Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:27.370Z] 07873f573b71: Waiting
+[2026-12-29T15:58:27.370Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:27.370Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:27.370Z] 061e132f6062: Waiting
+[2026-12-29T15:58:27.370Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:27.370Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:27.370Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:27.370Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:27.370Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:27.370Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:27.370Z] 07873f573b71: Waiting
+[2026-12-29T15:58:27.629Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:27.629Z] 061e132f6062: Waiting
+[2026-12-29T15:58:27.629Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:27.629Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:27.629Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:27.629Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:27.629Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:27.629Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:27.629Z] 07873f573b71: Waiting
+[2026-12-29T15:58:27.629Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:27.629Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:27.629Z] 07873f573b71: Waiting
+[2026-12-29T15:58:27.629Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:27.629Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:27.629Z] 061e132f6062: Waiting
+[2026-12-29T15:58:27.629Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:27.629Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:27.629Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:27.629Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:27.629Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:27.629Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:27.629Z] 469d6a4aaa4e: Layer already exists
+[2026-12-29T15:58:27.629Z] c2d34507a29a: Layer already exists
+[2026-12-29T15:58:27.629Z] 07873f573b71: Layer already exists
+[2026-12-29T15:58:27.629Z] b4c74f0bdf38: Layer already exists
+[2026-12-29T15:58:27.629Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:27.629Z] 061e132f6062: Waiting
+[2026-12-29T15:58:27.629Z] 65ebbd6f0f9f: Layer already exists
+[2026-12-29T15:58:27.629Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:27.629Z] 64ead124f30b: Layer already exists
+[2026-12-29T15:58:27.880Z] 71f0cbf4ddf1: Pushed
+[2026-12-29T15:58:27.880Z] 4072d80f1a35: Layer already exists
+[2026-12-29T15:58:27.880Z] 837dc8e60a5d: Pushed
+[2026-12-29T15:58:27.880Z] 061e132f6062: Layer already exists
+[2026-12-29T15:58:27.880Z] eaa02e81acdd: digest: sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33 size: 856
+[2026-12-29T15:58:28.133Z] The push refers to repository [localhost:5000/code212-projets]
+[2026-12-29T15:58:28.133Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:28.133Z] 07873f573b71: Waiting
+[2026-12-29T15:58:28.133Z] 061e132f6062: Waiting
+[2026-12-29T15:58:28.133Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:28.133Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:28.133Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:28.133Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:28.133Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:28.133Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:28.133Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:28.385Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:28.386Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:28.386Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:28.386Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:28.386Z] 07873f573b71: Waiting
+[2026-12-29T15:58:28.386Z] 061e132f6062: Waiting
+[2026-12-29T15:58:28.386Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:28.386Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:28.386Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:28.386Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:28.386Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:28.386Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:28.386Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:28.386Z] 07873f573b71: Waiting
+[2026-12-29T15:58:28.386Z] 061e132f6062: Waiting
+[2026-12-29T15:58:28.386Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:28.386Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:28.386Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:28.386Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:28.386Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:28.386Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:28.386Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:28.386Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:28.386Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:28.386Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:28.386Z] 07873f573b71: Waiting
+[2026-12-29T15:58:28.386Z] 061e132f6062: Waiting
+[2026-12-29T15:58:28.386Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:28.386Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:28.386Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:28.638Z] 061e132f6062: Waiting
+[2026-12-29T15:58:28.638Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:28.638Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:28.638Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:28.638Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:28.638Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:28.638Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:28.638Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:28.638Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:28.638Z] 07873f573b71: Waiting
+[2026-12-29T15:58:28.638Z] 469d6a4aaa4e: Waiting
+[2026-12-29T15:58:28.638Z] b4c74f0bdf38: Waiting
+[2026-12-29T15:58:28.638Z] 71f0cbf4ddf1: Waiting
+[2026-12-29T15:58:28.638Z] c2d34507a29a: Waiting
+[2026-12-29T15:58:28.638Z] 65ebbd6f0f9f: Waiting
+[2026-12-29T15:58:28.638Z] 64ead124f30b: Waiting
+[2026-12-29T15:58:28.638Z] 07873f573b71: Waiting
+[2026-12-29T15:58:28.639Z] 061e132f6062: Waiting
+[2026-12-29T15:58:28.639Z] 837dc8e60a5d: Waiting
+[2026-12-29T15:58:28.639Z] 4072d80f1a35: Waiting
+[2026-12-29T15:58:28.890Z] b4c74f0bdf38: Layer already exists
+[2026-12-29T15:58:28.890Z] 71f0cbf4ddf1: Already exists
+[2026-12-29T15:58:28.890Z] c2d34507a29a: Layer already exists
+[2026-12-29T15:58:28.890Z] 65ebbd6f0f9f: Layer already exists
+[2026-12-29T15:58:28.890Z] 64ead124f30b: Layer already exists
+[2026-12-29T15:58:28.890Z] 07873f573b71: Layer already exists
+[2026-12-29T15:58:28.890Z] 061e132f6062: Layer already exists
+[2026-12-29T15:58:28.890Z] 837dc8e60a5d: Layer already exists
+[2026-12-29T15:58:28.890Z] 4072d80f1a35: Layer already exists
+[2026-12-29T15:58:28.890Z] 469d6a4aaa4e: Layer already exists
+[2026-12-29T15:58:28.890Z] build-2: digest: sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33 size: 856
+[2026-12-29T15:58:29.142Z] Image publiée : localhost:5000/code212-projets:eaa02e81acdd
+[2026-12-29T15:58:29.142Z] Digest       : sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33
+[Pipeline] archiveArtifacts
+[2026-12-29T15:58:29.203Z] Archiving artifacts
+[2026-12-29T15:58:29.208Z] Recording fingerprints
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+[2026-12-29T15:58:29.650Z] + . target/image.env
+[2026-12-29T15:58:29.651Z] + IMAGE=localhost:5000/code212-projets
+[2026-12-29T15:58:29.651Z] + TAG=eaa02e81acdd
+[2026-12-29T15:58:29.651Z] + DIGEST=sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33
+[2026-12-29T15:58:29.651Z] + REFERENCE=localhost:5000/code212-projets@sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33
+[2026-12-29T15:58:29.651Z] + echo sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (03 · Provenance)
+[Pipeline] script
+[Pipeline] {
+[Pipeline] withCredentials
+[Pipeline] // withCredentials
+[Pipeline] echo
+[2026-12-29T15:58:30.358Z] Credential code212-provenance absent : provenance non signée
+[Pipeline] sh
+[2026-12-29T15:58:30.693Z] + bash scripts/provenance.sh
+[2026-12-29T15:58:30.693Z] Provenance non signée : empreinte SHA-256 seulement (définir PROVENANCE_CLE pour signer)
+[2026-12-29T15:58:30.693Z] {
+[2026-12-29T15:58:30.693Z]   "type": "code212/provenance/v1",
+[2026-12-29T15:58:30.693Z]   "commit": "eaa02e81acddf153b1362ee9d8fd0a430a1d973e",
+[2026-12-29T15:58:30.693Z]   "buildNumber": "2",
+[2026-12-29T15:58:30.693Z]   "job": "code212-ch03",
+[2026-12-29T15:58:30.693Z]   "buildUrl": "http://localhost:8090/job/code212-ch03/2/",
+[2026-12-29T15:58:30.693Z]   "image": "localhost:5000/code212-projets",
+[2026-12-29T15:58:30.693Z]   "tag": "eaa02e81acdd",
+[2026-12-29T15:58:30.693Z]   "digest": "sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33",
+[2026-12-29T15:58:30.693Z]   "jarSha256": "b16be3ce6c9817c8fe714e6cd3007d838a5db9857dc6665770f2b6c385e79c04",
+[2026-12-29T15:58:30.693Z]   "sbom": "sbom.json",
+[2026-12-29T15:58:30.693Z]   "sbomSha256": "fc2300df9f206d3b45da8890ab4f3e1b6ac338d1066e04bbe702187a46c69aa0",
+[2026-12-29T15:58:30.693Z]   "sbomPerimetre": "JAR applicatif et dépendances Maven d'exécution (compile + runtime), hors image de base",
+[2026-12-29T15:58:30.693Z]   "genereLe": "2026-12-29T15:58:30Z"
+[2026-12-29T15:58:30.693Z] }
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] archiveArtifacts
+[2026-12-29T15:58:30.836Z] Archiving artifacts
+[2026-12-29T15:58:30.844Z] Recording fingerprints
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (03 · Contrôle du digest avant promotion)
+[Pipeline] script
+[Pipeline] {
+[Pipeline] withCredentials
+[Pipeline] // withCredentials
+[Pipeline] echo
+[2026-12-29T15:58:31.430Z] Credential code212-provenance absent : provenance non signée
+[Pipeline] sh
+[2026-12-29T15:58:31.747Z] + bash scripts/verifier-digest.sh localhost:5000/code212-projets@sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5
+[2026-12-29T15:58:31.748Z] Image candidate : localhost:5000/code212-projets@sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5
+[2026-12-29T15:58:31.748Z] Digest observé  : sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5
+[2026-12-29T15:58:31.748Z] Digest attendu  : sha256:a1b37744887b3d14ed896bdb8103eb5c23e3d5b3807e8a4668a96c64a5455e33 (build 2, commit eaa02e81acddf153b1362ee9d8fd0a430a1d973e)
+[2026-12-29T15:58:31.748Z] REFUSÉ : le digest de l'image candidate ne correspond pas à l'image attestée
+[Pipeline] }
+[Pipeline] // script
+Post stage
+[Pipeline] archiveArtifacts
+[2026-12-29T15:58:32.193Z] Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Autorisation de l'encadrant)
+Stage "Autorisation de l'encadrant" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (04 · GitOps : configuration de recette)
+Stage "04 · GitOps : configuration de recette" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (04 · Recette (mode sans cluster))
+Stage "04 · Recette (mode sans cluster)" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (05 · Version dégradée (simulation))
+Stage "05 · Version dégradée (simulation)" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (06 · Mesures de livraison)
+Stage "06 · Mesures de livraison" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] archiveArtifacts
+[2026-12-29T15:58:33.926Z] Archiving artifacts
+[Pipeline] echo
+[2026-12-29T15:58:34.011Z] Résultat : FAILURE · socle · eaa02e81acddf153b1362ee9d8fd0a430a1d973e
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE

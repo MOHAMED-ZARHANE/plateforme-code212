@@ -1,0 +1,4 @@
+Image candidate : localhost:5000/code212-projets@sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5
+Digest observé  : sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5
+Digest attendu  : sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5 (build 1, commit eaa02e81acddf153b1362ee9d8fd0a430a1d973e)
+ACCEPTÉ : l'image candidate est celle du build validé

@@ -1,0 +1,15 @@
+{
+  "type": "code212/provenance/v1",
+  "commit": "eaa02e81acddf153b1362ee9d8fd0a430a1d973e",
+  "buildNumber": "1",
+  "job": "code212-ch03",
+  "buildUrl": "http://localhost:8090/job/code212-ch03/1/",
+  "image": "localhost:5000/code212-projets",
+  "tag": "eaa02e81acdd",
+  "digest": "sha256:f4e7a5a67c0e8923becb39f7b8e59697c205f63834f8c59ec47733884e560da5",
+  "jarSha256": "b26b2f815d017a1dd44fa1707b495d3da760251987a7d4e11fbbfd10b7aac331",
+  "sbom": "sbom.json",
+  "sbomSha256": "a2e7867c42eda1cde1c4a63aeea4103533f929a96b517004800697a25ac88d5e",
+  "sbomPerimetre": "JAR applicatif et dépendances Maven d'exécution (compile + runtime), hors image de base",
+  "genereLe": "2026-12-29T15:51:24Z"
+}

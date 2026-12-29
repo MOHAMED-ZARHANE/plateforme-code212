@@ -1,0 +1,1 @@
+REFUSÉ : le digest de l'image candidate ne correspond pas à l'image attestée
