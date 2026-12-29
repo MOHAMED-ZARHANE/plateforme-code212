@@ -4,7 +4,7 @@ Plateforme de suivi des versions soumises au Centre Code 212. Chaque soumission 
 le SHA exact d'un commit ; Jenkins relie ce commit au résultat des tests, à l'image déployée (par son
 digest) et au Product Label.
 
-Routes : `/` (présentation publique), `/sante`, `/version`, `/api/soumissions`, `/api/evenements(.csv)`,
+Routes : `/` (présentation publique), `/health`, `/version`, `/api/soumissions`, `/api/evenements(.csv)`,
 `/api/metriques`, `/auth/…`, et les routes du TP `/materiels`, `/reservations`.
 
 ## Site et comptes
