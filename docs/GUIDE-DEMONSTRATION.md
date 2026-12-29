@@ -28,13 +28,57 @@ Ce parcours montre le passage commit → build → image → approbation → rec
 
 ## Parcours V1 → V2 → V3
 
-Le fichier `VERSION` identifie la version livrée et `demo/scenario.env` sélectionne les comportements à illustrer. Pour chaque étape, créer un commit distinct : l'identifiant SHA devient le lien entre la soumission, Jenkins et les événements de livraison.
+Le fichier `VERSION` identifie la version livrée et `demo/scenario.env` sélectionne les comportements à illustrer. Chaque étape est un commit distinct : son SHA relie la soumission sur la plateforme, le build Jenkins et les événements de livraison. Un paramètre Jenkins renseigné prévaut sur `demo/scenario.env`.
 
-1. **V1 — livraison saine.** Garder les paramètres de scénario standards. Lancer « Build with Parameters », confirmer les tests et le contrat, puis soumettre le SHA sur la plateforme. Jenkins attend l'approbation du digest; une fois approuvé, le pipeline poursuit la recette.
-2. **V2 — contrat incompatible.** Définir `CONTRAT_SANS_COMMIT=true` dans le scénario ou le paramètre Jenkins. Le test fournisseur échoue parce que le champ `commit` attendu manque; la promotion doit être bloquée. Remettre la valeur à `false` dans le commit suivant.
-3. **V3 — candidat d'image.** Fournir un `IMAGE_CANDIDATE` pour illustrer le contrôle de provenance et de digest. Une image dont le digest n'est pas celui du build attesté doit être refusée par `verifier-digest.sh`.
+Le parcours ci-dessous a été exécuté le 29/12/2026 sur le job Jenkins `plateforme-code212` (builds 1 à 14). Les résultats indiqués sont ceux des journaux de ces builds.
 
-Les scénarios sont versionnés : le commit qui change le scénario est lui-même le SHA suivi par la plateforme. Un paramètre Jenkins renseigné prévaut sur `demo/scenario.env`.
+### Les trois versions
+
+| Version | Commit | Changement | Build | Résultat |
+|---|---|---|---|---|
+| V1 | `0cfafa5` | `Reservation.chevauche` traite deux réservations adjacentes comme un chevauchement | #2 | Échec des tests : `ServiceReservationsTest.creneauxAdjacentsSontAutorises` lève « Créneau déjà occupé ». Image non construite, promotion bloquée. |
+| V2 | `1a2f573` | Correction de la comparaison des créneaux | #3 | Tests et contrat verts, digest `sha256:d7e652c4…` autorisé par l'encadrant, mais `/health` injoignable pendant la recette (DEPLOY_FAILED). La cause était le script de recette, corrigé ensuite par la PR #9. |
+| V2 | `f49d64d` | Nouvelle livraison de V2 après la correction de la recette | #5 | Build, contrat, digest `sha256:1ac633df…` autorisé, recette saine. Délai commit → recette : 2 min. |
+| V3 | `609aff0` | Route de santé renommée de `/health` en `/sante` | #6 | Tests verts et digest `sha256:766a1bd1…` autorisé, mais la recette échoue : `/health` ne répond plus. |
+
+### Recette depuis Git et retour arrière (Ch04)
+
+Avec `RECETTE_DEPUIS_GIT=true`, la recette lance le digest déclaré dans `deploy/recette/kustomization.yaml`, après avoir vérifié qu'il est autorisé.
+
+| Commit | Digest déclaré dans Git | Build | Résultat |
+|---|---|---|---|
+| `93cec47` : la recette déclare V2 | `sha256:1ac633df…` (V2) | #7 | Recette saine |
+| `84673c1` : la recette déclare V3 | `sha256:766a1bd1…` (V3) | #8 | Recette en échec : `/health` ne répond pas |
+| `d7afe2d` : `git revert` de `84673c1` | `sha256:1ac633df…` (V2) | #9 | Recette saine : retour à V2 |
+
+Le retour arrière est un nouveau commit : l'historique Git garde la promotion de V3 et son annulation.
+
+### Contrat cassé puis réparé (Ch02)
+
+| Commit | Scénario | Build | Résultat |
+|---|---|---|---|
+| `1ab69a8` | `CONTRAT_SANS_COMMIT=true` : le fournisseur retire le champ `commit` | #10 | `ResultatBuildFournisseurPactIT` échoue (corps de réponse non conforme). Image non construite, promotion bloquée. |
+| `36d7afc` | `CONTRAT_SANS_COMMIT=false` | #11 | Contrat vérifié, build vert |
+
+### Version dégradée simulée (Ch05)
+
+Chaque build réussi compare la version stable (`DELAI_MS=0`) et une candidate sur 200 requêtes `GET /api/soumissions`, avec un seuil p95 ≤ 150 ms.
+
+| Build | Délai candidate | p95 stable | p95 candidate | Décision |
+|---|---|---|---|---|
+| #5 (V2) | 250 ms | 11,6 ms | 273,4 ms | INTERRUPTION : la candidate est arrêtée, la stable reste saine |
+| #14 (`3a574c1`) | 0 ms | 11,8 ms | 12,7 ms | PROMOTION : la candidate respecte le seuil |
+
+Les builds #7, #9, #11, #12 et #13, lancés avec le délai de 250 ms, aboutissent aussi à INTERRUPTION.
+
+### Effet du cache Maven (Ch06)
+
+| Commit | Cache | Build | Durée Maven | Durée totale du build |
+|---|---|---|---|---|
+| `9368fc2` | froid : dépendances téléchargées | #12 | 1 min 39 s | 182 s |
+| `7452345` | chaud | #13 | 23,8 s | 142 s |
+
+Le cache chaud réduit la phase Maven d'environ 75 s.
 
 ## Ch04 — Recette depuis Git
 
