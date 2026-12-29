@@ -1,80 +1,67 @@
 #!/usr/bin/env bash
-# Compare deux conteneurs du même digest sous le même nombre de requêtes.
-# Le candidat reçoit DELAI_MS, les deux conteneurs répondent à /api/soumissions.
-# Usage Jenkins : scripts/canary-comparer.sh sha256:<64 hex>
+# Chantier 05 (mode sans cluster) · SIMULATION du déploiement progressif :
+# deux conteneurs de la même image sous la même charge, la candidate pouvant être ralentie.
+# Métrique : latence p95 de GET /api/soumissions. Seuil, nombre minimal de requêtes et durée
+# d'observation sont fixés ci-dessous. Si la candidate dépasse le seuil, elle est interrompue
+# et la version stable reste accessible.
 set -euo pipefail
-
-DIGEST="${1:?usage: canary-comparer.sh sha256:<64 hex>}"
 REGISTRE="${REGISTRE:-localhost:5000}"
-PROJET="${PROJET:-code212-projets}"
-DELAI="${DELAI_CANDIDATE_MS:-250}"
-N="${CANARY_REQUETES:-12}"
-REF="${REGISTRE%/}/${PROJET}@${DIGEST}"
-DOSSIER="target/canary"
-SUFFIXE="${BUILD_NUMBER:-local}-$$"
-BASE="code212-canary-base-${SUFFIXE}"
-CANDIDAT="code212-canary-candidate-${SUFFIXE}"
+HOTE="${RECETTE_HOTE:-host.docker.internal}"
+DIGEST="${1:-$(sed -n -E 's/^\s*digest: (sha256:[0-9a-f]{64}).*/\1/p' deploy/recette/kustomization.yaml)}"
+DELAI_CANDIDATE_MS="${DELAI_CANDIDATE_MS:-250}"   # 0 = candidate saine, >0 = variante dégradée
+REQUETES="${REQUETES:-200}"                        # nombre minimal de requêtes par version
+SEUIL_P95_MS="${SEUIL_P95_MS:-150}"
+REF="${REGISTRE}/code212-projets@${DIGEST}"
+OUT=target/canary
+mkdir -p "${OUT}"
 
-[[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Digest invalide : ${DIGEST}" >&2; exit 2; }
-[[ "${DELAI}" =~ ^[0-9]+$ ]] && (( DELAI > 0 )) || {
-  echo "DELAI_CANDIDATE_MS doit être un entier positif (reçu : ${DELAI})" >&2
-  exit 2
-}
-[[ "${N}" =~ ^[0-9]+$ ]] && (( N >= 5 )) || { echo "CANARY_REQUETES doit être >= 5" >&2; exit 2; }
-mkdir -p "${DOSSIER}"
-printf 'role,digest,delai_ms,requete,latence_ms\n' > "${DOSSIER}/comparaison.csv"
-nettoyer() {
-  docker rm -f "${BASE}" "${CANDIDAT}" >/dev/null 2>&1 || true
-}
-trap nettoyer EXIT
-
-docker run --detach --name "${BASE}" --env DELAI_MS=0 --publish 127.0.0.1::8080 "${REF}" >/dev/null
-docker run --detach --name "${CANDIDAT}" --env "DELAI_MS=${DELAI}" --publish 127.0.0.1::8080 "${REF}" >/dev/null
-BASE_ID="$(docker inspect --format='{{.Image}}' "${BASE}")"
-CANDIDATE_ID="$(docker inspect --format='{{.Image}}' "${CANDIDAT}")"
-[[ -n "${BASE_ID}" && "${BASE_ID}" == "${CANDIDATE_ID}" ]] || {
-  echo "Les deux conteneurs ne proviennent pas du même digest ${DIGEST}" >&2
-  exit 1
-}
-PORT_BASE="$(docker port "${BASE}" 8080/tcp | sed -n 's/.*://p' | head -1)"
-PORT_CANDIDAT="$(docker port "${CANDIDAT}" 8080/tcp | sed -n 's/.*://p' | head -1)"
-[[ -n "${PORT_BASE}" && -n "${PORT_CANDIDAT}" ]] || { echo "Ports locaux introuvables" >&2; exit 1; }
-URL_BASE="http://127.0.0.1:${PORT_BASE}/api/soumissions"
-URL_CANDIDAT="http://127.0.0.1:${PORT_CANDIDAT}/api/soumissions"
-for URL in "${URL_BASE}" "${URL_CANDIDAT}"; do
-  for _ in $(seq 1 30); do
-    if curl -fsS -m 2 "${URL}" >/dev/null; then break; fi
-    sleep 1
+demarrer() { docker rm -f "$1" >/dev/null 2>&1 || true; docker run -d --name "$1" -p "$2:8080" -e DELAI_MS="$3" "${REF}" >/dev/null; }
+url() { if curl -fsS "http://${HOTE}:$1/health" >/dev/null 2>&1; then echo "http://${HOTE}:$1"; else echo "http://localhost:$1"; fi; }
+attendre() { for i in $(seq 1 30); do curl -fsS "http://${HOTE}:$1/health" >/dev/null 2>&1 && return 0; curl -fsS "http://localhost:$1/health" >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+mesurer() { # $1 nom $2 base_url
+  echo "requete,latence_ms" > "${OUT}/mesures-$1.csv"
+  local debut; debut=$(date +%s)
+  for i in $(seq 1 "${REQUETES}"); do
+    t=$(curl -fsS -o /dev/null -w '%{time_total}' "$2/api/soumissions")
+    echo "${i},$(awk -v t="$t" 'BEGIN{printf "%.1f", t*1000}')" >> "${OUT}/mesures-$1.csv"
   done
-  curl -fsS -m 2 "${URL}" >/dev/null || { echo "Application indisponible : ${URL}" >&2; exit 1; }
-done
-
-mesurer() {
-  local role="$1" url="$2" delai="$3" i temps
-  local somme="0"
-  for i in $(seq 1 "${N}"); do
-    temps="$(curl -fsS -m 10 -o /dev/null -w '%{time_total}' "${url}")"
-    local ms
-    ms="$(awk -v t="${temps}" 'BEGIN { printf "%.3f", t * 1000 }')"
-    printf '%s,%s,%s,%s,%s\n' "${role}" "${DIGEST}" "${delai}" "${i}" "${ms}" >> "${DOSSIER}/comparaison.csv"
-    somme="$(awk -v a="${somme}" -v b="${ms}" 'BEGIN { printf "%.3f", a + b }')"
-  done
-  awk -v s="${somme}" -v n="${N}" 'BEGIN { printf "%.3f", s / n }'
+  echo $(( $(date +%s) - debut ))
 }
+p95() { tail -n +2 "$1" | cut -d, -f2 | sort -n | awk '{a[NR]=$1} END{i=int(NR*0.95+0.999); if(i<1)i=1; print a[i]}'; }
+p50() { tail -n +2 "$1" | cut -d, -f2 | sort -n | awk '{a[NR]=$1} END{i=int(NR*0.50+0.999); if(i<1)i=1; print a[i]}'; }
 
-MOY_BASE="$(mesurer base "${URL_BASE}" 0)"
-MOY_CANDIDAT="$(mesurer candidate "${URL_CANDIDAT}" "${DELAI}")"
-{
-  echo "digest=${DIGEST}"
-  echo "requêtes par conteneur=${N}"
-  echo "délai candidate (ms)=${DELAI}"
-  echo "latence moyenne stable (ms)=${MOY_BASE}"
-  echo "latence moyenne candidate (ms)=${MOY_CANDIDAT}"
-} | tee "${DOSSIER}/resume.txt"
+demarrer code212-stable 18081 0
+demarrer code212-candidate 18082 "${DELAI_CANDIDATE_MS}"
+attendre 18081 && attendre 18082
+DUREE_S=$(mesurer stable "$(url 18081)")
+DUREE_C=$(mesurer candidate "$(url 18082)")
+P95_S=$(p95 "${OUT}/mesures-stable.csv"); P95_C=$(p95 "${OUT}/mesures-candidate.csv")
+P50_S=$(p50 "${OUT}/mesures-stable.csv"); P50_C=$(p50 "${OUT}/mesures-candidate.csv")
 
-awk -v stable="${MOY_BASE}" -v candidate="${MOY_CANDIDAT}" -v delay="${DELAI}" \
-  'BEGIN { if (candidate < stable + delay * 0.5) exit 1 }' || {
-  echo "La candidate ne montre pas le ralentissement attendu" >&2
-  exit 1
-}
-echo "Comparaison OK : le candidat du même digest est ralenti de ${DELAI} ms" | tee -a "${DOSSIER}/resume.txt"
+if awk -v p="${P95_C}" -v s="${SEUIL_P95_MS}" 'BEGIN{exit !(p<=s)}'; then
+  DECISION="PROMOTION : la candidate respecte le seuil"
+else
+  DECISION="INTERRUPTION : la candidate dépasse le seuil, elle est arrêtée"
+  docker rm -f code212-candidate >/dev/null
+fi
+STABLE_OK=$(curl -fsS "$(url 18081)/health" 2>/dev/null | head -1 || echo "KO")
+
+cat > "${OUT}/decision.md" <<EOT
+# Chantier 05 · Décision (SIMULATION du déploiement progressif, mode sans cluster)
+
+| | Stable | Candidate |
+|---|---|---|
+| Image | ${REF} | ${REF} |
+| DELAI_MS | 0 | ${DELAI_CANDIDATE_MS} |
+| Requêtes | ${REQUETES} | ${REQUETES} |
+| Durée d'observation (s) | ${DUREE_S} | ${DUREE_C} |
+| Latence p50 (ms) | ${P50_S} | ${P50_C} |
+| Latence p95 (ms) | ${P95_S} | ${P95_C} |
+
+Métrique : latence p95 de GET /api/soumissions · Seuil : p95 ≤ ${SEUIL_P95_MS} ms · Minimum : ${REQUETES} requêtes
+
+**Décision : ${DECISION}**
+
+Version stable après décision : /health → ${STABLE_OK}
+EOT
+cat "${OUT}/decision.md"

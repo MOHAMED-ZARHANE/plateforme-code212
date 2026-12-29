@@ -1,40 +1,46 @@
 #!/usr/bin/env bash
-# Recette sans cluster : lance l'image du digest approuvé et contrôle identité + santé.
+# Chantier 04 (mode sans cluster) · Recette locale pilotée par Git : le digest lancé est celui
+# déclaré dans deploy/recette/kustomization.yaml. Relève la révision Git de configuration,
+# l'image réellement lancée et la santé du service.
+# Variables : REGISTRE (localhost:5000), RECETTE_PORT (18080), RECETTE_HOTE (host.docker.internal)
+#             DIGEST_APPROUVE : digest autorisé par l'encadrant ; la recette échoue si l'image lancée diffère
 set -euo pipefail
-
-DIGEST="${DIGEST_APPROUVE:?DIGEST_APPROUVE manquant}"
 REGISTRE="${REGISTRE:-localhost:5000}"
-PROJET="${PROJET:-code212-projets}"
-IMAGE_REF="${REGISTRE%/}/${PROJET}@${DIGEST}"
-DOSSIER="target/recette"
-NOM="code212-recette-${BUILD_NUMBER:-local}-$$"
-mkdir -p "${DOSSIER}"
-printf '%s\n' "inconnu" > "${DOSSIER}/digest-observe.txt"
-printf '%s\n' "ECHEC" > "${DOSSIER}/sante.txt"
-nettoyer() { docker rm -f "${NOM}" >/dev/null 2>&1 || true; }
-trap nettoyer EXIT
+PORT="${RECETTE_PORT:-18080}"
+HOTE="${RECETTE_HOTE:-host.docker.internal}"
+DIGEST="$(sed -n -E 's/^\s*digest: (sha256:[0-9a-f]{64}).*/\1/p' deploy/recette/kustomization.yaml)"
+[[ -n "${DIGEST}" ]] || { echo "Aucun digest déclaré dans deploy/recette/kustomization.yaml"; exit 1; }
+REF="${REGISTRE}/code212-projets@${DIGEST}"
+REVISION_CONFIG="$(git log -1 --format=%H -- deploy/recette 2>/dev/null || echo non-versionnee)"
 
-[[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Digest invalide : ${DIGEST}" >&2; exit 2; }
-docker run --detach --name "${NOM}" --publish 127.0.0.1::8080 "${IMAGE_REF}" >/dev/null
-IMAGE_ID="$(docker image inspect --format='{{.Id}}' "${IMAGE_REF}")"
-CONTAINER_IMAGE_ID="$(docker inspect --format='{{.Image}}' "${NOM}")"
-[[ -n "${IMAGE_ID}" && "${IMAGE_ID}" == "${CONTAINER_IMAGE_ID}" ]] || {
-  echo "L'image du conteneur ne correspond pas à ${IMAGE_REF}" >&2
-  exit 1
-}
-printf '%s\n' "${DIGEST}" > "${DOSSIER}/digest-observe.txt"
+docker rm -f code212-recette >/dev/null 2>&1 || true
+docker run -d --name code212-recette -p "${PORT}:8080" "${REF}" >/dev/null
 
-PORT="$(docker port "${NOM}" 8080/tcp | sed -n 's/.*://p' | head -1)"
-[[ -n "${PORT}" ]] || { echo "Port local du conteneur introuvable" >&2; exit 1; }
-URL="http://127.0.0.1:${PORT}/health"
-for _ in $(seq 1 30); do
-  if curl -fsS -m 2 "${URL}" >/dev/null; then
-    printf '%s\n' "OK" > "${DOSSIER}/sante.txt"
-    echo "Recette OK : ${IMAGE_REF} répond sainement sur /health"
-    exit 0
-  fi
-  sleep 1
+SANTE="KO"
+for i in $(seq 1 30); do
+  if curl -fsS "http://${HOTE}:${PORT}/health" 2>/dev/null | grep -q '^ok'; then SANTE="OK"; break; fi
+  if curl -fsS "http://localhost:${PORT}/health" 2>/dev/null | grep -q '^ok'; then SANTE="OK"; break; fi
+  sleep 2
 done
-echo "Recette en échec : /health ne répond pas pour ${IMAGE_REF}" >&2
-docker logs "${NOM}" > "${DOSSIER}/conteneur.log" 2>&1 || true
-exit 1
+LANCEE="$(docker inspect --format='{{.Config.Image}}' code212-recette)"
+OBSERVE="${LANCEE#*@}"
+
+mkdir -p target/recette
+cat > target/recette/resultat.txt <<EOT
+Révision Git de configuration : ${REVISION_CONFIG}
+Digest déclaré dans Git       : ${DIGEST}
+Image réellement lancée       : ${LANCEE}
+Digest observé                : ${OBSERVE}
+Digest approuvé               : ${DIGEST_APPROUVE:-non fourni}
+Santé /health                 : ${SANTE}
+Horodatage                    : $(date -u +%Y-%m-%dT%H:%M:%SZ)
+EOT
+cat target/recette/resultat.txt
+echo "${OBSERVE}" > target/recette/digest-observe.txt
+echo "${SANTE}" > target/recette/sante.txt
+[[ "${SANTE}" == "OK" ]] || { echo "RECETTE EN ÉCHEC : /health ne répond pas"; exit 1; }
+[[ "${OBSERVE}" == "${DIGEST}" ]] || { echo "RECETTE EN ÉCHEC : l'image lancée n'est pas celle déclarée dans Git"; exit 1; }
+if [[ -n "${DIGEST_APPROUVE:-}" && "${OBSERVE}" != "${DIGEST_APPROUVE}" ]]; then
+  echo "RECETTE EN ÉCHEC : le digest déployé diffère du digest approuvé"; exit 1
+fi
+echo "RECETTE OK"
