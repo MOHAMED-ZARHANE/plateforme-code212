@@ -1,0 +1,80 @@
+{
+  "consumer": {
+    "name": "plateforme-code212"
+  },
+  "interactions": [
+    {
+      "description": "une demande du r\u00E9sultat du build 22",
+      "key": "61e3a0bd",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "le build 22 a r\u00E9ussi pour le commit 2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/builds/22"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "buildNumber": 22,
+            "commit": "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c",
+            "passed": true
+          },
+          "contentType": "application/json; charset=UTF-8",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json; charset=UTF-8"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.buildNumber": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.commit": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{40}"
+                }
+              ]
+            },
+            "$.passed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.6.14"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "resultat-build"
+  }
+}
