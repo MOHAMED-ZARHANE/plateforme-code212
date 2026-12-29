@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: code212-recette
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MOHAMED-ZARHANE/plateforme-code212.git
+    targetRevision: main
+    path: deploy/recette
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: code212-recette
+  syncPolicy:
+    # Synchronisation manuelle : Jenkins vérifie l'approbation du digest avant la recette.
+    syncOptions:
+      - CreateNamespace=true
