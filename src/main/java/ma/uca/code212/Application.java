@@ -91,7 +91,7 @@ public final class Application {
 
         var serveur = HttpServer.create(new InetSocketAddress(hote, port), 0);
         serveur.setExecutor(Executors.newFixedThreadPool(16));
-        serveur.createContext("/sante", exchange -> repondre(exchange, "/sante", "ok\n"));
+        serveur.createContext("/health", exchange -> repondre(exchange, "/health", "ok\n"));
         var pages = new PagesStatiques(acces);
         serveur.createContext("/version", exchange -> {
             // Le contexte /version reçoit aussi /versions.html et /version.html (préfixe) : ce sont des pages
