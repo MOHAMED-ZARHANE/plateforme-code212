@@ -8,4 +8,4 @@ images:
   - name: code212-projets
     newName: localhost:5000/code212-projets
     # Digest d'amorçage à remplacer par scripts/gitops-maj-digest.sh avant sync.
-    digest: sha256:1ac633df06c4ccb38ec3ee55ad2c19e2b31f0707698044affe9df7c58189266c
+    digest: sha256:766a1bd1739abac8de999cfb310ccb11a0c5d7af32180b977d9eec63dc82bf87
