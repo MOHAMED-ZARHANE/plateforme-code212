@@ -167,10 +167,10 @@ a{color:#38e1ff;text-decoration:none}a:hover{color:#9ef0ff}
             <p style="margin:10px 0 0;max-width:420px;color:#4a4f7c;font-size:16px;line-height:1.6">Jenkins construit cette révision : tests, base PostgreSQL éphémère, contrat Pact, puis image et provenance.</p>
           </div>
           <div class="et-illus" aria-hidden="true" style="color:#e8ecff;padding:22px;border-radius:18px;background:rgba(9,14,38,.85);border:1px solid rgba(120,150,255,.22);min-height:210px;position:relative;overflow:hidden">
-            <div style="display:flex;justify-content:space-between;font-size:13px;color:#9aa6d1"><span>Jenkins · build #10</span><span class="pct" style="color:#3ef0a1;font-weight:600">en cours</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:#9aa6d1"><span>Jenkins · build #5</span><span class="pct" style="color:#3ef0a1;font-weight:600">en cours</span></div>
             <div style="margin-top:12px;height:8px;border-radius:4px;background:#16204a;overflow:hidden"><div class="barre" style="height:100%;width:100%;background:linear-gradient(90deg,#38e1ff,#3ef0a1)"></div></div>
             <div style="margin-top:16px;display:grid;gap:10px;font-size:14px">
-              <div class="coche c1" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#3ef0a1;color:#03241a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">✓</span>26 tests unitaires</div>
+              <div class="coche c1" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#3ef0a1;color:#03241a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">✓</span>65 tests unitaires</div>
               <div class="coche c2" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#3ef0a1;color:#03241a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">✓</span>PostgreSQL éphémère et migrations</div>
               <div class="coche c3" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#3ef0a1;color:#03241a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">✓</span>Contrat Pact vérifié</div>
               <div class="coche c4" style="display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:50%;background:#38e1ff;color:#06122b;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">◆</span>Image, SBOM et provenance</div>
@@ -188,8 +188,8 @@ a{color:#38e1ff;text-decoration:none}a:hover{color:#9ef0ff}
           <div class="et-illus" aria-hidden="true" style="color:#e8ecff;padding:22px;border-radius:18px;background:rgba(9,14,38,.85);border:1px solid rgba(120,150,255,.22);min-height:210px;position:relative;overflow:hidden">
             <div style="font-size:13px;color:#9aa6d1">Image à autoriser</div>
             <div style="margin-top:12px;padding:14px;border-radius:12px;background:#0f1a3d;border:1px solid rgba(120,150,255,.25)">
-              <div style="font:700 18px 'Space Grotesk',system-ui,sans-serif">V2 · build #10</div>
-              <div style="margin-top:8px;font:12px 'JetBrains Mono',monospace;color:#c4cdf0;word-break:break-all">sha256:2d8544324ef000aa98e8db6ca02df0e5…</div>
+              <div style="font:700 18px 'Space Grotesk',system-ui,sans-serif">V2 · build #5</div>
+              <div style="margin-top:8px;font:12px 'JetBrains Mono',monospace;color:#c4cdf0;word-break:break-all">sha256:1ac633df06c4ccb38ec3ee55ad2c19e2…</div>
             </div>
             <div class="tampon" style="position:absolute;right:26px;bottom:26px;padding:10px 18px;border:3px solid #3ef0a1;border-radius:10px;color:#3ef0a1;font:700 20px 'Space Grotesk',system-ui,sans-serif;letter-spacing:1px;transform:rotate(-8deg)">AUTORISÉE</div>
           </div>
@@ -293,10 +293,10 @@ a{color:#38e1ff;text-decoration:none}a:hover{color:#9ef0ff}
           <div style="font:700 56px/1 'Space Grotesk',system-ui,sans-serif;color:#3ef0a1">−<span data-texte="c2"></span> %</div>
         </div>
         <div style="margin-top:22px;display:grid;grid-template-columns:200px minmax(0,1fr) 90px;gap:14px 16px;align-items:center;font-size:14px">
-          <span style="color:#c4cdf0">Sans cache · builds #22, #23</span>
+          <span style="color:#c4cdf0">Sans cache · build #12</span>
           <div style="height:16px;border-radius:8px;background:#121a44;overflow:hidden"><div data-style="barreSans"></div></div>
           <span style="font:600 15px 'JetBrains Mono',monospace;text-align:right;color:#c9b8ff"><span data-texte="tSans"></span> s</span>
-          <span style="color:#c4cdf0">Avec cache · builds #24, #25</span>
+          <span style="color:#c4cdf0">Avec cache · build #13</span>
           <div style="height:16px;border-radius:8px;background:#121a44;overflow:hidden"><div data-style="barreAvec"></div></div>
           <span style="font:600 15px 'JetBrains Mono',monospace;text-align:right;color:#7ff0ff"><span data-texte="tAvec"></span> s <span data-texte="finiAvec"></span></span>
         </div>
@@ -372,7 +372,7 @@ class Presentation extends Composant {
     const debut = performance.now();
     const pas = (t) => {
       const k = Math.min(1, (t - debut) / 1200), e = 1 - Math.pow(1 - k, 3);
-      // La course : 330 s de build sans cache contre 24 s avec, jouées en 5,2 s
+      // La course : 99 s de build Maven sans cache contre 24 s avec, jouées en 5,2 s
       const course = Math.min(1, (t - debut) / 5200);
       this.setState({ compte: e, course });
       if (course < 1) this.rafCompte = requestAnimationFrame(pas);
@@ -405,14 +405,14 @@ class Presentation extends Composant {
       k0: actives > 0 ? 'on' : '', k1: actives > 1 ? 'on' : '', k2: actives > 2 ? 'on' : '', k3: actives > 3 ? 'on' : '', k4: actives > 4 ? 'on' : '',
       ligneVide: `position:absolute;inset:0;border-radius:2px;background:rgba(10,14,40,.85);left:${avance * 100}%;transition:left .3s ease-out`,
       point: `position:absolute;top:-6px;left:${avance * 100}%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:0 0 18px #38e1ff;transition:left .3s ease-out`,
-      c1: Math.round(4 * compte),
-      c2: Math.round(93 * course),
-      tSans: Math.round(330 * course),
-      tAvec: Math.round(Math.min(24, 330 * course)),
-      finiAvec: course * 330 >= 24 ? '✓' : '',
+      c1: Math.round(2 * compte),
+      c2: Math.round(76 * course),
+      tSans: Math.round(99 * course),
+      tAvec: Math.round(Math.min(24, 99 * course)),
+      finiAvec: course * 99 >= 24 ? '✓' : '',
       barreSans: `height:100%;width:${course * 100}%;border-radius:8px;background:linear-gradient(90deg,#6d3cf0,#a98bff)`,
-      barreAvec: `height:100%;width:${Math.min(1, course * 330 / 24) * 100}%;border-radius:8px;background:linear-gradient(90deg,#22d3ee,#3ef0a1);box-shadow:0 0 16px rgba(62,240,161,.5)`,
-      c3: Math.round(17 * compte),
+      barreAvec: `height:100%;width:${Math.min(1, course * 99 / 24) * 100}%;border-radius:8px;background:linear-gradient(90deg,#22d3ee,#3ef0a1);box-shadow:0 0 16px rgba(62,240,161,.5)`,
+      c3: Math.round(14 * compte),
       etapes: [
         { n: '1', titre: 'Dépôt', texte: 'L\u2019équipe dépose sa version avec le SHA exact du commit.' },
         { n: '2', titre: 'Vérification', texte: 'Jenkins lance les tests, la base PostgreSQL et le contrat.' },
