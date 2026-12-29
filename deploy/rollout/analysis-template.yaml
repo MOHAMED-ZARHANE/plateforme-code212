@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: code212-version-degradee
+  namespace: code212-recette
+spec:
+  args:
+    - name: candidateService
+    - name: delaiMs
+  metrics:
+    - name: candidate-delai-configure
+      count: 1
+      failureLimit: 0
+      provider:
+        web:
+          url: "http://{{args.candidateService}}.code212-recette.svc.cluster.local:8080/version"
+          method: GET
+          timeoutSeconds: 5
+          jsonPath: "{$.delaiMs}"
+      successCondition: "result >= {{args.delaiMs}}"
