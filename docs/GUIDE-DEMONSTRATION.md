@@ -30,7 +30,7 @@ Ce parcours montre le passage commit → build → image → approbation → rec
 
 Le fichier `VERSION` identifie la version livrée et `demo/scenario.env` sélectionne les comportements à illustrer. Pour chaque étape, créer un commit distinct : l'identifiant SHA devient le lien entre la soumission, Jenkins et les événements de livraison.
 
-1. **V1 — livraison saine.** Garder les paramètres de scénario standards. Lancer « Build with Parameters », confirmer les tests et le contrat, puis soumettre le SHA sur la plateforme. Faire approuver le digest affiché avant de relancer la recette.
+1. **V1 — livraison saine.** Garder les paramètres de scénario standards. Lancer « Build with Parameters », confirmer les tests et le contrat, puis soumettre le SHA sur la plateforme. Jenkins attend l'approbation du digest; une fois approuvé, le pipeline poursuit la recette.
 2. **V2 — contrat incompatible.** Définir `CONTRAT_SANS_COMMIT=true` dans le scénario ou le paramètre Jenkins. Le test fournisseur échoue parce que le champ `commit` attendu manque; la promotion doit être bloquée. Remettre la valeur à `false` dans le commit suivant.
 3. **V3 — candidat d'image.** Fournir un `IMAGE_CANDIDATE` pour illustrer le contrôle de provenance et de digest. Une image dont le digest n'est pas celui du build attesté doit être refusée par `verifier-digest.sh`.
 
@@ -38,11 +38,11 @@ Les scénarios sont versionnés : le commit qui change le scénario est lui-mêm
 
 ## Ch04 — Recette depuis Git
 
-1. Après un build accepté et l'approbation de l'encadrant, Jenkins appelle `scripts/gitops-maj-digest.sh` avec le digest du build. Le script modifie `deploy/recette/kustomization.yaml` et archive `target/gitops/recette.patch`.
+1. Après un build accepté et l'approbation de l'encadrant, Jenkins appelle `scripts/gitops-maj-digest.sh` avec le digest du build. Le script modifie sa copie de `deploy/recette/kustomization.yaml` et archive `target/gitops/recette.patch`; il ne pousse pas le changement.
 2. Avec `RECETTE_DEPUIS_GIT=true`, Jenkins lit le digest déjà déclaré. `scripts/approbation.sh exiger` revalide ce digest contre `GET /api/approbations/{digest}`.
 3. `scripts/recette-locale.sh` démarre l'image par digest, compare l'image réellement associée au conteneur, puis attend une réponse saine sur `/health`.
-4. Dans une installation Argo CD, examiner l'application `code212-recette`, puis synchroniser manuellement après le passage de la barrière. La synchronisation automatique reste désactivée pour empêcher un digest non approuvé d'être appliqué avant Jenkins.
-5. Pour le retour arrière, créer un nouveau commit qui restaure le digest antérieur approuvé (par exemple `git revert <commit-de-promotion>`). Vérifier le nouveau digest et l'approbation, puis synchroniser de nouveau.
+4. Pour que GitOps voie le nouveau digest, récupérer le patch archivé, l'intégrer dans un commit du dépôt surveillé, puis examiner l'application `code212-recette` et lancer une synchronisation manuelle après l'approbation. La synchronisation automatique reste désactivée pour empêcher un digest non approuvé d'être appliqué avant Jenkins.
+5. Pour le retour arrière, créer un nouveau commit qui restaure le digest antérieur approuvé, ou utiliser `git revert` sur le commit de promotion. Vérifier le nouveau digest et l'approbation, puis synchroniser de nouveau.
 
 La Kustomization du dépôt contient un digest d'amorçage nul. Remplacer cette valeur par le digest réel avant la première synchronisation; ne pas tenter de déployer la valeur d'amorçage.
 
