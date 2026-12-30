@@ -41,6 +41,21 @@ Le digest initial du manifeste est une valeur d'amorçage nulle, pas une image l
 
 `MesureLivraison` calcule les délais entre commit et livraison ainsi que la fréquence de livraison à partir du journal des événements. Le pipeline ajoute les événements de chaque run et archive le CSV, le rapport et les mesures Maven. L'API expose également les agrégats via `GET /api/metriques`.
 
+## Synthèse du parcours V1 → V2 → V3
+
+Les trois versions ont été livrées le 29/12/2026 sur le job Jenkins `plateforme-code212`. Le détail de chaque build est dans `docs/GUIDE-DEMONSTRATION.md`.
+
+| Version | Changement | Build | Contrôle qui décide | Statut sur la plateforme |
+|---|---|---|---|---|
+| V1 (`0cfafa5`) | Deux réservations adjacentes sont refusées comme un chevauchement | #2 | Tests unitaires : `creneauxAdjacentsSontAutorises` échoue, aucune image n'est construite | TO_FIX |
+| V2 (`1a2f573`) | Correction de la comparaison des créneaux | #3 | Recette : `/health` injoignable, à cause du script de recette et non du code | DEPLOY_FAILED |
+| V2 (`f49d64d`) | Même code, livré après la correction du script de recette | #5 | Tous les contrôles passent : tests, contrat Pact, digest `sha256:1ac633df…` autorisé, recette saine | READY, Product Label « Code 212 Ready » |
+| V3 (`609aff0`) | Route de santé renommée de `/health` en `/sante` | #6 | Recette : le digest est autorisé, mais `/health` ne répond plus | DEPLOY_FAILED |
+
+Ce parcours montre que chaque contrôle arrête un défaut différent. Les tests arrêtent l'erreur métier de V1 avant qu'une image n'existe. La recette arrête V3 alors que ses tests sont verts et que son digest est autorisé : une approbation ne suffit pas pour obtenir le Product Label. Le premier échec de V2 venait de l'outillage de recette. Après correction, la même version a été livrée de nouveau et elle est la seule à obtenir le label.
+
+Le retour arrière a été fait dans Git : le commit `84673c1` déclarait V3 en recette (build #8, échec), et son `git revert` (`d7afe2d`, build #9) a rétabli le digest de V2, avec une recette saine. Le délai entre le commit de V2 et sa recette est de 2 minutes. La route `/health` a ensuite été rétablie sur `main` : le build #18 passe les 73 tests et la recette, et la comparaison stable/candidate conclut à la promotion (p95 candidat de 13,1 ms pour un seuil de 150 ms).
+
 ## Exécuté / simulé
 
 | Élément | Mode et preuve |
