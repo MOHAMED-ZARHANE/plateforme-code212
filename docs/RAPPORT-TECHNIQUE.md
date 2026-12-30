@@ -414,15 +414,26 @@ La seconde commande est celle de l'étape 06 du `Jenkinsfile` ; l'export `evenem
 
 ## Exécuté / simulé
 
-| Chantier | Exécuté sur les outils du labo | Simulé ou non exécuté |
-|---|---|---|
-| 01 | Migrations Flyway, tests sur PostgreSQL 16, build rouge puis vert (`demo-ch01` #1 et #2) | La migration défectueuse est provoquée volontairement, jamais fusionnée dans `main` |
-| 02 | Contrat généré et vérifié dans Jenkins, rouge (#10) puis vert (#11) | Fournisseur HTTP de test ; voie de production simulée |
-| 03 | Image, digest, SBOM, provenance, cas accepté (#21) et refusé (#22) ; journaux de `code212-ch03` dans `preuves/ch03/` | Provenance conservée par le job ; signée seulement sur `code212-ch03` #3 |
-| 04 | Recette locale depuis Git, V3 en échec puis retour à V2 par `git revert` (#7 à #9) | Pas de cluster : Argo CD non synchronisé, manifestes fournis |
-| 05 | Comparaison de deux conteneurs sous 200 requêtes, INTERRUPTION (#5) et PROMOTION (#21) | Déploiement progressif simulé ; Argo Rollouts non appliqué |
-| 06 | Calcul sur le CSV d'exemple et sur l'export de chaque build ; cache froid (#12) et chaud (#13) | — |
-| Parcours | V1, V2 et V3 soumises sur la plateforme, autorisation de l'encadrant et Product Label de V2 | — |
+| Élément | Mode et preuve |
+|---|---|
+| Build, tests Java, Pact et intégration PostgreSQL | `mvn -B verify` compile; les 15 tests unitaires et le test fournisseur Pact passent. `DepotJdbcIT` ne démarre pas, car l'API Docker de l'environnement renvoie un moteur sans informations valides; la vérification complète reste à refaire sur l'agent Docker de l'équipe. |
+| Image, SBOM et provenance | Le pipeline les construit avec Docker et un registre accessibles. La SBOM a été produite pendant `mvn -B verify`; la construction et la publication de l'image n'ont pas été lancées ici, car le registre `localhost:5000` ne répond pas. |
+| Approbation de recette | Le contrôle interroge l'API de la plateforme et n'accepte que le digest autorisé. Il n'a pas été exécuté ici : l'API de la plateforme n'est pas démarrée. |
+| Recette sans cluster | Le script lance l'image déclarée par digest, compare l'identité de l'image du conteneur et vérifie `/health`. Le scénario n'a pas été exécuté ici faute d'image publiée et approuvée. |
+| Synchronisation Argo CD | Décrite par les manifestes, à exécuter dans un cluster configuré; synchronisation manuelle après approbation. |
+| Comparaison stable/candidate | Le script envoie 200 requêtes par version et décide d'après le p95 (seuil 150 ms). Il produit deux CSV de mesures et `target/canary/decision.md`. La comparaison n'a pas été lancée ici, faute d'image publiée. |
+| Rollout Argo | Manifeste et analyse fournis; ils ne sont pas appliqués. La comparaison locale ne nécessite pas de cluster. |
+
+`bash -n scripts/*.sh` passe dans WSL. La vérification Maven complète doit être relancée dans un environnement où Testcontainers peut joindre un moteur Docker fonctionnel. Les captures de démonstration sont à joindre après exécution; aucune capture d'écran de run n'est incluse tant qu'elle n'a pas été produite.
+
+## Captures à joindre après démonstration
+
+1. `01-build-pact.png` — build Jenkins vert et rapports de tests/Pact.
+2. `02-image-digest.png` — digest, SBOM et provenance archivés.
+3. `03-approbation.png` — approbation du digest sur la plateforme.
+4. `04-recette-gitops.png` — digest déclaré dans Git et recette saine.
+5. `05-canary.png` — `decision.md` et CSV stable/candidate archivés, avec le p95 et le seuil de 150 ms.
+6. `06-mesures.png` — rapport des mesures de livraison.
 
 ## Synthèse du parcours V1 → V2 → V3
 
@@ -436,13 +447,5 @@ Les trois versions ont été livrées le 29/12/2026 sur le job Jenkins `platefor
 | V3 (`609aff0`) | Route de santé renommée de `/health` en `/sante` | #6 | Recette : le digest est autorisé, mais `/health` ne répond plus | DEPLOY_FAILED |
 
 Ce parcours montre que chaque contrôle arrête un défaut différent. Les tests arrêtent l'erreur métier de V1 avant qu'une image n'existe. La recette arrête V3 alors que ses tests sont verts et que son digest est autorisé : une approbation ne suffit pas pour obtenir le Product Label. Le premier échec de V2 venait de l'outillage de recette. Après correction, la même version a été livrée de nouveau et elle est la seule à obtenir le label.
-
-![Autorisation de l'encadrant](captures/synthese/01-v2-build5-autorisation-encadrant.jpg)
-
-*Parcours · build #5 · V2 (`f49d64d`). Le pipeline attend l'autorisation du digest `sha256:1ac633df…`, puis la reçoit de l'encadrant avant la recette.*
-
-![V2 READY avec Product Label](captures/synthese/02-v2-plateforme-ready-label.jpg)
-
-*Parcours · plateforme · `GET /api/approbations/sha256:1ac633df…`. V2, build 5 : statut `READY`, digest approuvé égal au digest déployé, Product Label « Code 212 Ready ».*
 
 Le retour arrière a été fait dans Git : le commit `84673c1` déclarait V3 en recette (build #8, échec), et son `git revert` (`d7afe2d`, build #9) a rétabli le digest de V2, avec une recette saine. Le délai entre le commit de V2 et sa recette est de 2 minutes. La route `/health` a ensuite été rétablie sur `main` : le build #18 passe les 73 tests et la recette, et la comparaison stable/candidate conclut à la promotion (p95 candidat de 13,1 ms pour un seuil de 150 ms).
