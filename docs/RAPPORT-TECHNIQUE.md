@@ -232,7 +232,7 @@ Le contrat protège ce dont la plateforme a besoin pour relier un build à une s
 - `image-publier.sh` pousse l'image dans le registre `localhost:5000` avec les tags `<sha court>` et `build-<n>`, puis relève son digest.
 - Le plugin CycloneDX produit `sbom.json` et `sbom.xml`. **Périmètre :** le JAR applicatif et ses dépendances Maven d'exécution, hors image de base.
 - `provenance.sh` écrit `provenance.json`, qui lie le commit, le numéro de build, le job, le digest, l'empreinte du JAR et celle de la SBOM. Son empreinte est archivée dans `provenance.json.sha256`.
-- **Variante documentée :** le registre du labo ne stocke pas d'attestation. La provenance est donc un manifeste conservé par le job de confiance, comme artefact Jenkins. Une signature HMAC est prévue si le credential `code212-provenance` existe ; il n'est pas configuré ici. Les journaux affichent donc « provenance non signée », et seule l'empreinte SHA-256 protège le manifeste.
+- **Variante documentée :** le registre du labo ne stocke pas d'attestation. La provenance est donc un manifeste conservé par le job de confiance, comme artefact Jenkins. Si le credential `code212-provenance` existe, le manifeste est signé en HMAC-SHA256 (`provenance.json.sig`). Il n'est pas configuré sur le job `plateforme-code212` : ses journaux affichent « provenance non signée », et seule l'empreinte SHA-256 protège le manifeste.
 - `verifier-digest.sh` contrôle l'intégrité du manifeste, vérifie que la provenance concerne le commit construit, puis compare le digest réel de l'image candidate au digest attesté. Le paramètre `IMAGE_CANDIDATE` permet de proposer une autre image.
 
 ### Résultat attendu
@@ -262,14 +262,16 @@ L'image construite par le build est acceptée. Une autre image, même déjà pub
 
 *Chantier 03 · build #22 · `IMAGE_CANDIDATE` = image de V3. Le digest observé `766a1bd1…` diffère du digest attesté `2ddac46c…` : « REFUSÉ ». L'autorisation de l'encadrant et les étapes 04 à 06 sont sautées.*
 
+Les journaux et artefacts complets de trois builds d'un premier job de l'équipe, `code212-ch03`, sont aussi conservés dans `preuves/ch03/` : build 1 accepté, build 2 refusé, build 3 accepté avec la provenance **signée** (« Provenance signée (HMAC-SHA256) », fichier `provenance.json.sig`).
+
 ### Interprétation
 
-Le contrôle porte sur le digest, pas sur un nom ou un tag : une image ne passe que si c'est exactement celle que le build validé a produite. Le cas #22 le montre avec une image réelle, déjà autorisée pour V3, qui est pourtant refusée parce qu'elle ne vient pas de ce build. Les builds #21 et #22 portent sur le même commit mais donnent deux digests différents, car le numéro de build est inscrit dans l'image (étiquette OCI et variable d'environnement). C'est pourquoi la provenance enregistre le numéro de build et pas seulement le SHA. Sans signature, le manifeste prouve l'intégrité mais pas l'authenticité face à quelqu'un qui pourrait modifier l'espace de travail Jenkins.
+Le contrôle porte sur le digest, pas sur un nom ou un tag : une image ne passe que si c'est exactement celle que le build validé a produite. Le cas #22 le montre avec une image réelle, déjà autorisée pour V3, qui est pourtant refusée parce qu'elle ne vient pas de ce build. Les builds #21 et #22 portent sur le même commit mais donnent deux digests différents, car le numéro de build est inscrit dans l'image (étiquette OCI et variable d'environnement). C'est pourquoi la provenance enregistre le numéro de build et pas seulement le SHA. Sans signature, le manifeste prouve l'intégrité mais pas l'authenticité face à quelqu'un qui pourrait modifier l'espace de travail Jenkins ; c'est ce que la variante signée du build 3 de `code212-ch03` corrige.
 
 ### Exécuté et simulé
 
 - **Exécuté :** image, digest, SBOM, provenance, cas accepté (#21) et cas refusé (#22).
-- **Variante :** provenance conservée par le job, non signée faute de clé configurée.
+- **Variante :** provenance conservée par le job ; non signée sur `plateforme-code212` faute de clé, signée sur le build 3 de `code212-ch03` (`preuves/ch03/`).
 
 ## 04 — Déployer et restaurer avec GitOps
 
@@ -416,7 +418,7 @@ La seconde commande est celle de l'étape 06 du `Jenkinsfile` ; l'export `evenem
 |---|---|---|
 | 01 | Migrations Flyway, tests sur PostgreSQL 16, build rouge puis vert (`demo-ch01` #1 et #2) | La migration défectueuse est provoquée volontairement, jamais fusionnée dans `main` |
 | 02 | Contrat généré et vérifié dans Jenkins, rouge (#10) puis vert (#11) | Fournisseur HTTP de test ; voie de production simulée |
-| 03 | Image, digest, SBOM, provenance, cas accepté (#21) et refusé (#22) | Provenance conservée par le job, non signée faute de clé |
+| 03 | Image, digest, SBOM, provenance, cas accepté (#21) et refusé (#22) ; journaux de `code212-ch03` dans `preuves/ch03/` | Provenance conservée par le job ; signée seulement sur `code212-ch03` #3 |
 | 04 | Recette locale depuis Git, V3 en échec puis retour à V2 par `git revert` (#7 à #9) | Pas de cluster : Argo CD non synchronisé, manifestes fournis |
 | 05 | Comparaison de deux conteneurs sous 200 requêtes, INTERRUPTION (#5) et PROMOTION (#21) | Déploiement progressif simulé ; Argo Rollouts non appliqué |
 | 06 | Calcul sur le CSV d'exemple et sur l'export de chaque build ; cache froid (#12) et chaud (#13) | — |
