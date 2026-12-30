@@ -9,6 +9,25 @@ Le projet met en place une chaîne de livraison pour le service Code 212. Une so
 
 L'application est volontairement légère : serveur HTTP Java, persistance PostgreSQL avec Flyway, contrats Pact et image Docker. Les manifestes Kubernetes et Argo CD documentent la cible GitOps. Les scripts de recette et de canary offrent un mode local pour la démonstration sans cluster.
 
+## Workflow et prérequis utilisés
+
+Chaque version est un commit sur GitHub. Le job Jenkins `plateforme-code212` (pipeline déclaratif du `Jenkinsfile`) suit `main` et se déclenche par interrogation du dépôt toutes les 2 minutes. Il enchaîne : tests et contrat (01, 02), image, digest, SBOM et provenance (03), autorisation de l'encadrant puis recette déclarée dans Git (04), comparaison stable/candidate (05) et mesures (06). Chaque étape publie son résultat sur la plateforme par le SHA du commit. Les numéros de build cités dans ce rapport sont ceux de ce job, sauf `demo-ch01`, job temporaire du chantier 01.
+
+| Élément | Version ou valeur réellement utilisée |
+|---|---|
+| Jenkins | 2.580.3, en conteneur Docker, port 8081 |
+| JDK de l'agent / cible du code | Temurin 21.0.13.1 / Java 17 (`maven.compiler.release`) |
+| Maven | 3.9.9 |
+| Docker (moteur de l'agent) | 28.3.2 |
+| Registre d'images | registre OCI local `localhost:5000` |
+| Base de données des tests | PostgreSQL 16 (`postgres:16-alpine`) via Testcontainers 1.20.4 |
+| Migrations | Flyway 10.20.1 |
+| Contrat | Pact JVM 4.6.14 |
+| SBOM | plugin CycloneDX Maven 2.9.1 |
+| Image de base | `eclipse-temurin:17-jre` |
+| Plateforme | application Java du dépôt, port 8090, PostgreSQL |
+| Kubernetes, Argo CD, Argo Rollouts | non disponibles au labo : manifestes fournis, recette et canary exécutés en mode sans cluster |
+
 ## Architecture
 
 ### Vue d'ensemble
@@ -164,33 +183,244 @@ Avec un moteur Docker 29 qui refuse la connexion de Testcontainers, ajouter `-Da
 
 Pour revoir l'échec, copier `demo/chantier01/V5__migration_defectueuse.sql` dans `src/main/resources/db/migration/` et relancer la commande.
 
-## 02 — Contrat du résultat de build
+## 02 — Vérifier le contrat du résultat de build
 
-Le contrat Pact vérifie l'échange entre le consommateur Jenkins et l'API qui enregistre un résultat de build. Le test consommateur produit le contrat; le test fournisseur vérifie que l'API le respecte. Le pipeline lance les tests unitaires avec Surefire et les tests d'intégration avec Failsafe. Le scénario `CONTRAT_SANS_COMMIT=true` retire volontairement le commit du résultat afin de montrer qu'un contrat incompatible bloque la livraison.
+### Modification effectuée
 
-## 03 — Image, digest, SBOM et provenance
+- `ClientResultatBuild` est l'adaptateur consommateur : il appelle `GET /builds/{n}` et lit `commit`, `buildNumber` et `passed`. `FournisseurResultatBuild` est un petit fournisseur HTTP de test ; la voie de production reste simulée.
+- `ResultatBuildConsommateurPactTest` génère le contrat `target/pacts/plateforme-code212-resultat-build.json`. `ResultatBuildFournisseurPactIT` le vérifie côté fournisseur, pendant la phase Failsafe de `mvn -B clean verify` dans Jenkins.
+- Le scénario `CONTRAT_SANS_COMMIT=true` (fichier `demo/scenario.env` ou paramètre Jenkins) lance Maven avec `-Dcontrat.sans.commit=true` : le fournisseur retire alors le champ `commit`.
+- À côté du contrat, des tests métier refusent un résultat dont le SHA n'est pas celui de la soumission : `ServiceSoumissionsTest.refuseBuildDunAutreCommit` et `DepotJdbcIT.rejetBuildAutreSha`.
 
-Après `mvn clean verify`, Jenkins construit l'image à partir du JAR testé. Le commit et le numéro de build sont inscrits dans les métadonnées OCI et les variables d'exécution. `image-publier.sh` pousse les tags au registre et relève le digest immuable. Maven génère la SBOM CycloneDX; `provenance.sh` produit la provenance; `verifier-digest.sh` vérifie la provenance et refuse une image candidate dont le digest ne correspond pas au build attesté.
+### Résultat attendu
 
-## 04 — Recette déclarée dans Git et retour arrière
+Sans le champ `commit`, la vérification fournisseur échoue, Maven échoue et Jenkins s'arrête avant de construire l'image. Rien ne peut donc être promu. Une fois le champ rétabli, la même suite passe.
 
-Les ressources de recette sont dans `deploy/recette/`: un Deployment, son Service et une Kustomization qui fixe l'image par digest. `argocd/application.yaml` relie le dépôt à ce chemin et crée le namespace de recette. La synchronisation Argo CD est manuelle afin que le contrôle d'approbation Jenkins précède toute mise en recette.
+### Preuve observée
 
-`gitops-maj-digest.sh` remplace le digest dans l'espace de travail Jenkins et archive le patch sous `target/gitops/recette.patch`; il ne pousse pas de commit. `approbation.sh` interroge uniquement `GET /api/approbations/{digest}`; un digest non autorisé bloque la suite, y compris lorsqu'il est déjà présent dans Git. `recette-locale.sh` lit le digest de `deploy/recette/kustomization.yaml`, lance cette image sur le port 18080 (configurable par `RECETTE_PORT`), puis vérifie que le digest réellement lancé est celui déclaré et approuvé et que `/health` répond. Le résultat détaillé est écrit dans `target/recette/resultat.txt`. Pour qu'Argo CD lise une nouvelle version, un opérateur doit intégrer le patch approuvé dans un commit du dépôt surveillé, puis synchroniser l'application.
+| Build | Commit | Action | Résultat |
+|---|---|---|---|
+| #10 | `1ab69a8` | Le fournisseur retire `commit` | **Rouge** : `ResultatBuildFournisseurPactIT` échoue, `BUILD FAILURE` |
+| #11 | `36d7afc` | Le fournisseur respecte de nouveau le contrat | **Vert** : consommateur et fournisseur passent |
 
-Pour revenir à une version précédente, rétablir dans `deploy/recette/kustomization.yaml` son digest approuvé dans un nouveau commit, ou utiliser `git revert` sur le commit de promotion. Après approbation, synchroniser l'application Argo CD. L'historique Git conserve les deux versions et le changement de retour arrière.
+![Pact rouge](captures/ch02/01-rouge-build10-champ-commit-manquant.jpg)
 
-Le digest initial du manifeste est une valeur d'amorçage nulle, pas une image livrable. Il doit être remplacé par `scripts/gitops-maj-digest.sh` avec le digest réellement construit et approuvé avant toute synchronisation.
+*Chantier 02 · build #10 · commit `1ab69a8` · le fournisseur retire `commit`. Le rapport de test Jenkins nomme le champ manquant : « Actual map is missing the following keys: commit ».*
 
-## 05 — Version dégradée simulée
+![Promotion bloquée](captures/ch02/02-rouge-build10-sans-image.jpg)
 
-`canary-comparer.sh` démarre deux conteneurs depuis le même digest : la version stable avec `DELAI_MS=0` et la candidate avec le délai configuré (250 ms par défaut). Il envoie 200 requêtes à `/api/soumissions` pour chaque version et calcule le p95. Si le p95 candidat dépasse 150 ms, la candidate est arrêtée et la stable reste disponible; sinon, la candidate respecte le seuil. Les mesures sont écrites dans `target/canary/mesures-stable.csv` et `target/canary/mesures-candidate.csv`; `target/canary/decision.md` contient les p50, p95 et la décision.
+*Chantier 02 · build #10 · commit `1ab69a8`. Le build est rouge et n'archive ni image, ni SBOM, ni provenance. Le journal indique « Build ou contrat en échec : la promotion est bloquée. » et toutes les étapes 03 à 06 sont sautées.*
 
-`deploy/rollout/rollout.yaml` décrit le routage stable/canary d'Argo Rollouts; la révision candidate fixe `DELAI_MS=250` tandis que le ReplicaSet stable conserve son template antérieur. `analysis-template.yaml` vérifie la valeur `delaiMs` exposée par `/version`. Ces manifestes illustrent le contrôle côté cluster; ils ne sont pas appliqués par le pipeline sans installation d'Argo Rollouts. Comme pour la recette, remplacer le digest d'amorçage avant application.
+![Pact vert](captures/ch02/03-vert-build11-contrat-respecte.jpg)
 
-## 06 — Mesures de livraison
+*Chantier 02 · build #11 · commit `36d7afc` · champ rétabli. Les deux tests du paquet `contrat` passent ; Jenkins marque le test fournisseur comme réparé.*
 
-`MesureLivraison` calcule les délais entre commit et livraison ainsi que la fréquence de livraison à partir du journal des événements. Le pipeline ajoute les événements de chaque run et archive le CSV, le rapport et les mesures Maven. L'API expose également les agrégats via `GET /api/metriques`.
+### Interprétation
+
+Le contrat protège ce dont la plateforme a besoin pour relier un build à une soumission : sans `commit`, le résultat ne peut plus être rattaché au bon SHA. Le changement est détecté dans le build, avant toute image. Le contrat vérifie la forme de la réponse ; les tests métier vérifient la règle, c'est-à-dire qu'un build d'un autre SHA est refusé.
+
+### Exécuté et simulé
+
+- **Exécuté :** génération et vérification du contrat dans Jenkins, builds #10 et #11.
+- **Simulé :** le fournisseur est un serveur HTTP de test ; la voie de production n'est pas appelée.
+
+## 03 — Contrôler la provenance de l'image
+
+### Modification effectuée
+
+- Après `mvn -B clean verify`, Jenkins construit l'image avec le `Dockerfile` fourni, à partir du JAR testé. L'image porte le commit et le numéro de build dans ses étiquettes OCI.
+- `image-publier.sh` pousse l'image dans le registre `localhost:5000` avec les tags `<sha court>` et `build-<n>`, puis relève son digest.
+- Le plugin CycloneDX produit `sbom.json` et `sbom.xml`. **Périmètre :** le JAR applicatif et ses dépendances Maven d'exécution, hors image de base.
+- `provenance.sh` écrit `provenance.json`, qui lie le commit, le numéro de build, le job, le digest, l'empreinte du JAR et celle de la SBOM. Son empreinte est archivée dans `provenance.json.sha256`.
+- **Variante documentée :** le registre du labo ne stocke pas d'attestation. La provenance est donc un manifeste conservé par le job de confiance, comme artefact Jenkins. Une signature HMAC est prévue si le credential `code212-provenance` existe ; il n'est pas configuré ici. Les journaux affichent donc « provenance non signée », et seule l'empreinte SHA-256 protège le manifeste.
+- `verifier-digest.sh` contrôle l'intégrité du manifeste, vérifie que la provenance concerne le commit construit, puis compare le digest réel de l'image candidate au digest attesté. Le paramètre `IMAGE_CANDIDATE` permet de proposer une autre image.
+
+### Résultat attendu
+
+L'image construite par le build est acceptée. Une autre image, même déjà publiée et autorisée pour une version précédente, est refusée, et le pipeline s'arrête avant l'autorisation et la recette.
+
+### Preuve observée
+
+| Build | Image candidate | Digest attendu | Résultat |
+|---|---|---|---|
+| #21 (`a1f442b`) | image du build, `sha256:590e128f…` | `sha256:590e128f…` | **ACCEPTÉ** |
+| #22 (`a1f442b`) | image de V3, `sha256:766a1bd1…` | `sha256:2ddac46c…` | **REFUSÉ**, build rouge |
+
+![Digest publié](captures/ch03/01-build21-digest-publie.jpg)
+
+*Chantier 03 · build #21 · commit `a1f442b` · publication de l'image. Le registre renvoie le digest `sha256:590e128f…` pour les tags `a1f442b1a1e3` et `build-21`.*
+
+![SBOM et provenance archivées](captures/ch03/02-build21-artefacts-sbom-provenance.jpg)
+
+*Chantier 03 · build #21 · commit `a1f442b`. Le job archive `image.env`, `provenance.json`, son empreinte, `sbom.json`, `sbom.xml` et `controle-digest.txt`.*
+
+![Cas accepté](captures/ch03/03-accepte-build21-controle-digest.jpg)
+
+*Chantier 03 · build #21 · contrôle avant promotion. Digest observé égal au digest attendu pour le build 21 et le commit `a1f442b` : « ACCEPTÉ ».*
+
+![Cas refusé](captures/ch03/04-refuse-build22-image-v3.jpg)
+
+*Chantier 03 · build #22 · `IMAGE_CANDIDATE` = image de V3. Le digest observé `766a1bd1…` diffère du digest attesté `2ddac46c…` : « REFUSÉ ». L'autorisation de l'encadrant et les étapes 04 à 06 sont sautées.*
+
+### Interprétation
+
+Le contrôle porte sur le digest, pas sur un nom ou un tag : une image ne passe que si c'est exactement celle que le build validé a produite. Le cas #22 le montre avec une image réelle, déjà autorisée pour V3, qui est pourtant refusée parce qu'elle ne vient pas de ce build. Les builds #21 et #22 portent sur le même commit mais donnent deux digests différents, car le numéro de build est inscrit dans l'image (étiquette OCI et variable d'environnement). C'est pourquoi la provenance enregistre le numéro de build et pas seulement le SHA. Sans signature, le manifeste prouve l'intégrité mais pas l'authenticité face à quelqu'un qui pourrait modifier l'espace de travail Jenkins.
+
+### Exécuté et simulé
+
+- **Exécuté :** image, digest, SBOM, provenance, cas accepté (#21) et cas refusé (#22).
+- **Variante :** provenance conservée par le job, non signée faute de clé configurée.
+
+## 04 — Déployer et restaurer avec GitOps
+
+### Modification effectuée
+
+- `deploy/recette/` contient un Deployment avec des sondes `readinessProbe` et `livenessProbe` sur `/health`, son Service, et une Kustomization qui déclare l'image **par digest**.
+- `argocd/application.yaml` relie l'application `code212-recette` au chemin `deploy/recette`. La synchronisation est manuelle, pour que l'autorisation Jenkins passe avant.
+- `gitops-maj-digest.sh` prépare la modification Git du digest et l'archive sous `target/gitops/recette.patch`, sans la pousser. Elle n'est intégrée dans un commit qu'après la vérification du build et l'autorisation du digest. Le build #5 archive ce patch pour V2, intégré ensuite par le commit `93cec47`.
+- Avec `RECETTE_DEPUIS_GIT=true`, `approbation.sh` revalide le digest déclaré dans Git, puis `recette-locale.sh` lance cette image, compare le digest lancé aux digests déclaré et autorisé, et interroge `/health`.
+
+### Résultat attendu
+
+La recette lance exactement l'image déclarée dans Git. Si la révision déclare V3, `/health` ne répond pas et la recette échoue. Le `git revert` de cette révision doit remettre V2 et une recette saine.
+
+### Preuve observée
+
+| Build | Révision de configuration | Image lancée | `/health` | Résultat |
+|---|---|---|---|---|
+| #7 | `93cec47` (déclare V2) | `sha256:1ac633df…` | OK | RECETTE OK |
+| #8 | `84673c1` (déclare V3) | `sha256:766a1bd1…` | KO | RECETTE EN ÉCHEC |
+| #9 | `d7afe2d` (`git revert` de `84673c1`) | `sha256:1ac633df…` | OK | RECETTE OK |
+
+![Recette V2](captures/ch04/01-recette-build7-v2-ok.jpg)
+
+*Chantier 04 · build #7 · révision `93cec47`. Digest déclaré dans Git, image lancée et digest autorisé sont identiques (V2) ; `/health` OK.*
+
+![Révision V3](captures/ch04/02-revision-84673c1-diff-v3.jpg)
+
+*Chantier 04 · commit `84673c1` · diff du manifeste : le digest de V2 est remplacé par celui de V3 dans `deploy/recette/kustomization.yaml`.*
+
+![Recette V3 en échec](captures/ch04/03-recette-build8-v3-echec.jpg)
+
+*Chantier 04 · build #8 · révision `84673c1`. L'image de V3 est bien celle qui tourne, mais `/health` est KO : « RECETTE EN ÉCHEC ».*
+
+![Retour à V2 dans Git](captures/ch04/04-revision-d7afe2d-revert-v2.jpg)
+
+*Chantier 04 · commit `d7afe2d` · `git revert` de `84673c1` : le manifeste déclare de nouveau le digest de V2.*
+
+![Recette après retour](captures/ch04/05-recette-build9-retour-v2-ok.jpg)
+
+*Chantier 04 · build #9 · révision `d7afe2d`. L'image de V2 est relancée et `/health` répond : le retour arrière est vérifié.*
+
+### Interprétation
+
+La version en recette est celle que Git déclare, et le contrôle compare l'image réellement lancée à cette déclaration et à l'autorisation. Le retour arrière n'est pas une manipulation à la main : c'est un nouveau commit, que l'on peut relire, rejouer ou annuler. L'historique garde la promotion de V3 et son annulation. Le message « Aucune soumission pour … » des journaux est normal : ces révisions de configuration ne sont pas des versions soumises sur la plateforme.
+
+### Exécuté et simulé
+
+- **Exécuté :** recette locale depuis Git (builds #7 à #9), diff des manifestes, retour arrière par `git revert`.
+- **Non exécuté :** synchronisation Argo CD, faute de cluster. Comme le prévoit l'énoncé en mode sans cluster, le rapport fournit le diff des manifestes et le résultat observé de la recette locale.
+
+## 05 — Bloquer une version dégradée
+
+### Modification effectuée
+
+- `canary-comparer.sh` démarre deux conteneurs du même digest : la stable avec `DELAI_MS=0`, la candidate avec le délai `DELAI_CANDIDATE_MS` (variante de démonstration qui ralentit les réponses). Chacune reçoit 200 requêtes `GET /api/soumissions`.
+- **Métrique :** latence p95. **Seuil :** p95 ≤ 150 ms. **Minimum :** 200 requêtes. La durée d'observation de chaque version est mesurée et notée.
+- La décision est écrite dans `target/canary/decision.md`, avec les CSV `mesures-stable.csv` et `mesures-candidate.csv`. Après la décision, le script vérifie que la stable répond toujours sur `/health`.
+- `deploy/rollout/rollout.yaml` décrit la cible avec cluster : 25 % du trafic vers la candidate, pause de 30 s, 50 %, analyse, puis 100 %. Ce manifeste n'est pas appliqué.
+
+### Résultat attendu
+
+Avec 250 ms de délai, le p95 de la candidate dépasse 150 ms : elle est interrompue et la stable reste accessible. Sans délai, la candidate respecte le seuil et peut être promue.
+
+### Preuve observée
+
+| Build | Délai candidate | p95 stable | p95 candidate | Durée d'observation (stable / candidate) | Décision |
+|---|---|---|---|---|---|
+| #5 | 250 ms | 11,6 ms | 273,4 ms | 4 s / 56 s | INTERRUPTION |
+| #21 | 0 ms | 11,9 ms | 11,6 ms | 4 s / 3 s | PROMOTION |
+
+![Version dégradée interrompue](captures/ch05/01-degradee-build5-interruption.jpg)
+
+*Chantier 05 · build #5 · candidate à 250 ms. 200 requêtes par version, p95 candidat 273,4 ms > 150 ms : « INTERRUPTION ». La stable répond toujours sur `/health`.*
+
+![Version saine promue](captures/ch05/02-stable-build21-promotion.jpg)
+
+*Chantier 05 · build #21 · candidate sans délai. p95 candidat 11,6 ms ≤ 150 ms : « PROMOTION ».*
+
+### Interprétation
+
+La décision ne dépend que de mesures enregistrées et d'un seuil écrit dans le rapport de décision : on peut la refaire à partir des CSV archivés. Le p95 détecte nettement le ralentissement, car le délai ajouté est 20 fois plus grand que la latence normale. Les builds #7, #9, #11, #12 et #13, lancés avec le même délai de 250 ms, ont aussi abouti à INTERRUPTION.
+
+### Exécuté et simulé
+
+- **Exécuté :** comparaison de deux conteneurs locaux sous la même charge, à chaque build réussi.
+- **Simulé :** le déploiement progressif. Le rapport de décision l'indique dans son titre : « SIMULATION du déploiement progressif, mode sans cluster ». Argo Rollouts n'est pas appliqué.
+
+## 06 — Mesurer le délai et la fréquence de livraison
+
+### Modification effectuée
+
+- `MesureLivraison` calcule le délai commit → recette des versions livrées et la fréquence de livraison sur une période explicite. Une version en `TO_FIX` ou en `DEPLOY_FAILED` est exclue du délai.
+- `evenements-run.sh` exporte les événements de chaque build (`COMMIT`, `BUILD_OK`, `APPROBATION`, `RECETTE_OK`…). Le commit, le build et le déploiement y sont associés au même identifiant de révision.
+- Chaque build écrit aussi `target/mesures/run.csv` : durée de la phase Maven et état du cache.
+- L'API expose les agrégats par `GET /api/metriques`.
+
+### Résultat attendu
+
+Sur le CSV fourni, V2 doit prendre 13 minutes et V1 doit être exclue. Sur les exécutions réelles, le calcul doit pouvoir être relancé depuis l'export archivé.
+
+### Preuve observée
+
+| Données | Versions livrées | Délai commit → recette | Exclues | Fréquence |
+|---|---|---|---|---|
+| `mesures/evenements-exemple.csv` | V2 | 13 min | V1 (TO_FIX), V3 (DEPLOY_FAILED) | 26,18 par jour sur 09:00 → 09:55 |
+| Export du build #21 (`a1f442b`) | 1 | 2 min | aucune | 720 par jour sur 2 min 37 s |
+
+Comparaison avant / après une amélioration du pipeline, le cache Maven :
+
+| Build | Commit | Cache | Durée Maven | Durée totale |
+|---|---|---|---|---|
+| #12 | `9368fc2` | froid : dépendances téléchargées | 1 min 39 s | 182 s |
+| #13 | `7452345` | chaud | 23,8 s | 142 s |
+
+![Mesures](captures/ch06/01-mesures-build21-exemple-et-run.jpg)
+
+*Chantier 06 · build #21 · étape 06. Tableau calculé sur le CSV d'exemple (V2 : 13 min, V1 et V3 exclues) puis sur l'export réel du build (2 min).*
+
+![Cache froid](captures/ch06/02-cache-froid-build12.jpg)
+
+*Chantier 06 · build #12 · commit `9368fc2` · cache froid. Phase Maven : 1 min 39 s ; ligne `12,avant,12,101,froid` de `run.csv`.*
+
+![Cache chaud](captures/ch06/03-cache-chaud-build13.jpg)
+
+*Chantier 06 · build #13 · commit `7452345` · cache chaud. Phase Maven : 23,8 s ; ligne `13,apres,13,25,chaud` de `run.csv`.*
+
+### Interprétation
+
+Le calcul retrouve la valeur attendue de 13 minutes, donc il est correct sur des données connues. Sur un seul run, la fréquence n'a pas de sens : 720 livraisons par jour vient d'une période de moins de 3 minutes. Elle doit se calculer sur une période plus longue, par exemple une journée de travail. Pour le cache, l'échantillon est d'**un run de chaque côté**. Il montre un gain d'environ 75 s sur la phase Maven sur cette machine, mais il ne permet pas de mesurer la variabilité. Il faudrait plusieurs runs par état de cache pour conclure de façon plus générale.
+
+### Reproduire
+
+```bash
+java -cp "target/code212-projets.jar:target/lib/*" ma.uca.code212.mesure.MesureLivraison mesures/evenements-exemple.csv
+java -cp "target/code212-projets.jar:target/lib/*" ma.uca.code212.mesure.MesureLivraison mesures-run/evenements-run.csv
+```
+
+La seconde commande est celle de l'étape 06 du `Jenkinsfile` ; l'export `evenements-run.csv` de chaque build est archivé dans Jenkins.
+
+## Exécuté / simulé
+
+| Chantier | Exécuté sur les outils du labo | Simulé ou non exécuté |
+|---|---|---|
+| 01 | Migrations Flyway, tests sur PostgreSQL 16, build rouge puis vert (`demo-ch01` #1 et #2) | La migration défectueuse est provoquée volontairement, jamais fusionnée dans `main` |
+| 02 | Contrat généré et vérifié dans Jenkins, rouge (#10) puis vert (#11) | Fournisseur HTTP de test ; voie de production simulée |
+| 03 | Image, digest, SBOM, provenance, cas accepté (#21) et refusé (#22) | Provenance conservée par le job, non signée faute de clé |
+| 04 | Recette locale depuis Git, V3 en échec puis retour à V2 par `git revert` (#7 à #9) | Pas de cluster : Argo CD non synchronisé, manifestes fournis |
+| 05 | Comparaison de deux conteneurs sous 200 requêtes, INTERRUPTION (#5) et PROMOTION (#21) | Déploiement progressif simulé ; Argo Rollouts non appliqué |
+| 06 | Calcul sur le CSV d'exemple et sur l'export de chaque build ; cache froid (#12) et chaud (#13) | — |
+| Parcours | V1, V2 et V3 soumises sur la plateforme, autorisation de l'encadrant et Product Label de V2 | — |
 
 ## Synthèse du parcours V1 → V2 → V3
 
@@ -205,27 +435,12 @@ Les trois versions ont été livrées le 29/12/2026 sur le job Jenkins `platefor
 
 Ce parcours montre que chaque contrôle arrête un défaut différent. Les tests arrêtent l'erreur métier de V1 avant qu'une image n'existe. La recette arrête V3 alors que ses tests sont verts et que son digest est autorisé : une approbation ne suffit pas pour obtenir le Product Label. Le premier échec de V2 venait de l'outillage de recette. Après correction, la même version a été livrée de nouveau et elle est la seule à obtenir le label.
 
+![Autorisation de l'encadrant](captures/synthese/01-v2-build5-autorisation-encadrant.jpg)
+
+*Parcours · build #5 · V2 (`f49d64d`). Le pipeline attend l'autorisation du digest `sha256:1ac633df…`, puis la reçoit de l'encadrant avant la recette.*
+
+![V2 READY avec Product Label](captures/synthese/02-v2-plateforme-ready-label.jpg)
+
+*Parcours · plateforme · `GET /api/approbations/sha256:1ac633df…`. V2, build 5 : statut `READY`, digest approuvé égal au digest déployé, Product Label « Code 212 Ready ».*
+
 Le retour arrière a été fait dans Git : le commit `84673c1` déclarait V3 en recette (build #8, échec), et son `git revert` (`d7afe2d`, build #9) a rétabli le digest de V2, avec une recette saine. Le délai entre le commit de V2 et sa recette est de 2 minutes. La route `/health` a ensuite été rétablie sur `main` : le build #18 passe les 73 tests et la recette, et la comparaison stable/candidate conclut à la promotion (p95 candidat de 13,1 ms pour un seuil de 150 ms).
-
-## Exécuté / simulé
-
-| Élément | Mode et preuve |
-|---|---|
-| Build, tests Java, Pact et intégration PostgreSQL | `mvn -B verify` compile; les 15 tests unitaires et le test fournisseur Pact passent. `DepotJdbcIT` ne démarre pas, car l'API Docker de l'environnement renvoie un moteur sans informations valides; la vérification complète reste à refaire sur l'agent Docker de l'équipe. |
-| Image, SBOM et provenance | Le pipeline les construit avec Docker et un registre accessibles. La SBOM a été produite pendant `mvn -B verify`; la construction et la publication de l'image n'ont pas été lancées ici, car le registre `localhost:5000` ne répond pas. |
-| Approbation de recette | Le contrôle interroge l'API de la plateforme et n'accepte que le digest autorisé. Il n'a pas été exécuté ici : l'API de la plateforme n'est pas démarrée. |
-| Recette sans cluster | Le script lance l'image déclarée par digest, compare l'identité de l'image du conteneur et vérifie `/health`. Le scénario n'a pas été exécuté ici faute d'image publiée et approuvée. |
-| Synchronisation Argo CD | Décrite par les manifestes, à exécuter dans un cluster configuré; synchronisation manuelle après approbation. |
-| Comparaison stable/candidate | Le script envoie 200 requêtes par version et décide d'après le p95 (seuil 150 ms). Il produit deux CSV de mesures et `target/canary/decision.md`. La comparaison n'a pas été lancée ici, faute d'image publiée. |
-| Rollout Argo | Manifeste et analyse fournis; ils ne sont pas appliqués. La comparaison locale ne nécessite pas de cluster. |
-
-`bash -n scripts/*.sh` passe dans WSL. La vérification Maven complète doit être relancée dans un environnement où Testcontainers peut joindre un moteur Docker fonctionnel. Les captures de démonstration sont à joindre après exécution; aucune capture d'écran de run n'est incluse tant qu'elle n'a pas été produite.
-
-## Captures à joindre après démonstration
-
-1. `01-build-pact.png` — build Jenkins vert et rapports de tests/Pact.
-2. `02-image-digest.png` — digest, SBOM et provenance archivés.
-3. `03-approbation.png` — approbation du digest sur la plateforme.
-4. `04-recette-gitops.png` — digest déclaré dans Git et recette saine.
-5. `05-canary.png` — `decision.md` et CSV stable/candidate archivés, avec le p95 et le seuil de 150 ms.
-6. `06-mesures.png` — rapport des mesures de livraison.
