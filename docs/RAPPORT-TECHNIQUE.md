@@ -447,7 +447,7 @@ La seconde commande est celle de l'étape 06 du `Jenkinsfile` ; l'export `evenem
 
 ## Exécuté / simulé
 
-Les builds Jenkins `plateforme-code212` #1 à #18 ont été exécutés. Les échecs V1 et V3 ainsi que le scénario Pact rouge sont volontaires et décrits dans leurs sections; le build #18 termine avec 73 tests réussis.
+Les builds Jenkins `plateforme-code212` #1 à #22 ont été exécutés. Les échecs V1 et V3 ainsi que le scénario Pact rouge sont volontaires et décrits dans leurs sections; le build #18 termine avec 73 tests réussis.
 
 | Élément | Exécution et preuve |
 |---|---|
