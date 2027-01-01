@@ -61,6 +61,8 @@ VERIFYING ──► TO_FIX
 
 Une version en `TO_FIX` ne revient pas en arrière : l'équipe corrige et dépose une nouvelle version. V1 et V2 restent ainsi deux lignes séparées.
 
+L'unicité du numéro de version et l'attestation de l'image ont été ajoutées plus tard le 29/12/2026 (commit `ad3a836`), après le parcours V1, V2, V3. C'est pourquoi la synthèse montre deux livraisons de V2, avec deux SHA différents.
+
 ### Échanges entre Jenkins et la plateforme
 
 Jenkins ne connaît que le commit qu'il construit. Il retrouve la soumission par son SHA :
