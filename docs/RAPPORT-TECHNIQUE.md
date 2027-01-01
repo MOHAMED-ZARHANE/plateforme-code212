@@ -158,6 +158,10 @@ ALTER TABLE soumission ADD COLUMN environnement VARCHAR(30) NOT NULL DEFAUT 'rec
 
 *Chantier 01 · build `demo-ch01` #2 · commit `74fabca` · rapport de tests publié dans Jenkins. Les 73 tests passent. Jenkins indique que les 7 tests en échec du build #1 sont réparés : 6 dans `soumissions` et 1 dans `comptes`.*
 
+![Tests du build final](captures/ch01/06-build18-tests-73-passing.jpg)
+
+*Job `plateforme-code212` · build #18 · les 73 tests passent, sans échec ni test ignoré.*
+
 ### Interprétation
 
 Les 7 tests rouges sont exactement ceux qui utilisent PostgreSQL. Les tests en mémoire restent verts : sans une vraie base, cette erreur SQL n'aurait pas été vue avant le déploiement. La persistance est donc réellement testée.
@@ -262,6 +266,10 @@ L'image construite par le build est acceptée. Une autre image, même déjà pub
 
 *Chantier 03 · build #22 · `IMAGE_CANDIDATE` = image de V3. Le digest observé `766a1bd1…` diffère du digest attesté `2ddac46c…` : « REFUSÉ ». L'autorisation de l'encadrant et les étapes 04 à 06 sont sautées.*
 
+![Artefacts du build final](captures/ch03/05-build18-artefacts.jpg)
+
+*Job `plateforme-code212` · build #18 · Jenkins archive le digest, la SBOM, la provenance et les résultats de recette et de canary.*
+
 Les journaux et artefacts complets de trois builds d'un premier job de l'équipe, `code212-ch03`, sont aussi conservés dans `preuves/ch03/` : build 1 accepté, build 2 refusé, build 3 accepté avec la provenance **signée** (« Provenance signée (HMAC-SHA256) », fichier `provenance.json.sig`).
 
 ### Interprétation
@@ -294,6 +302,14 @@ La recette lance exactement l'image déclarée dans Git. Si la révision déclar
 | #8 | `84673c1` (déclare V3) | `sha256:766a1bd1…` | KO | RECETTE EN ÉCHEC |
 | #9 | `d7afe2d` (`git revert` de `84673c1`) | `sha256:1ac633df…` | OK | RECETTE OK |
 
+![Approbation de l'encadrant](captures/ch04/06-approbation-encadrant.jpg)
+
+*Job `plateforme-code212` · build #5 · l'encadrant autorise le digest de V2; Jenkins vérifie ensuite l'autorisation avant la recette.*
+
+![Label de V2 sur la plateforme](captures/ch04/07-label-v2.jpg)
+
+*Plateforme · V2 est `READY`, son digest de recette est enregistré et le Product Label « Code 212 Ready » lui est attribué.*
+
 ![Recette V2](captures/ch04/01-recette-build7-v2-ok.jpg)
 
 *Chantier 04 · build #7 · révision `93cec47`. Digest déclaré dans Git, image lancée et digest autorisé sont identiques (V2) ; `/health` OK.*
@@ -313,6 +329,10 @@ La recette lance exactement l'image déclarée dans Git. Si la révision déclar
 ![Recette après retour](captures/ch04/05-recette-build9-retour-v2-ok.jpg)
 
 *Chantier 04 · build #9 · révision `d7afe2d`. L'image de V2 est relancée et `/health` répond : le retour arrière est vérifié.*
+
+![Recette du build final](captures/ch04/08-recette-build18-ok.jpg)
+
+*Job `plateforme-code212` · build #18 · le digest déclaré est celui lancé et approuvé; `/health` répond et la recette est déclarée OK.*
 
 ### Interprétation
 
@@ -342,6 +362,7 @@ Avec 250 ms de délai, le p95 de la candidate dépasse 150 ms : elle est interro
 |---|---|---|---|---|---|
 | #5 | 250 ms | 11,6 ms | 273,4 ms | 4 s / 56 s | INTERRUPTION |
 | #21 | 0 ms | 11,9 ms | 11,6 ms | 4 s / 3 s | PROMOTION |
+| #18 | 0 ms | 12,4 ms | 13,1 ms | 4 s / 5 s | PROMOTION |
 
 ![Version dégradée interrompue](captures/ch05/01-degradee-build5-interruption.jpg)
 
@@ -350,6 +371,14 @@ Avec 250 ms de délai, le p95 de la candidate dépasse 150 ms : elle est interro
 ![Version saine promue](captures/ch05/02-stable-build21-promotion.jpg)
 
 *Chantier 05 · build #21 · candidate sans délai. p95 candidat 11,6 ms ≤ 150 ms : « PROMOTION ».*
+
+![Détail de l'interruption du build 5](captures/ch05/03-canary-build5-interruption-detail.jpg)
+
+*Job `plateforme-code212` · build #5 · les 200 mesures donnent un p95 candidat de 273,4 ms, supérieur au seuil de 150 ms; la candidate est interrompue et la stable reste saine.*
+
+![Promotion du canary au build 18](captures/ch05/04-canary-build18-promotion.jpg)
+
+*Job `plateforme-code212` · build #18 · 200 requêtes par version; p95 stable 12,4 ms et candidat 13,1 ms. La candidate respecte le seuil de 150 ms et la décision est PROMOTION.*
 
 ### Interprétation
 
@@ -399,6 +428,10 @@ Comparaison avant / après une amélioration du pipeline, le cache Maven :
 
 *Chantier 06 · build #13 · commit `7452345` · cache chaud. Phase Maven : 23,8 s ; ligne `13,apres,13,25,chaud` de `run.csv`.*
 
+![Mesures du build final](captures/ch06/04-mesures-build18.jpg)
+
+*Job `plateforme-code212` · build #18 · Jenkins calcule le rapport à partir des événements de ce run et archive le CSV des mesures.*
+
 ### Interprétation
 
 Le calcul retrouve la valeur attendue de 13 minutes, donc il est correct sur des données connues. Sur un seul run, la fréquence n'a pas de sens : 720 livraisons par jour vient d'une période de moins de 3 minutes. Elle doit se calculer sur une période plus longue, par exemple une journée de travail. Pour le cache, l'échantillon est d'**un run de chaque côté**. Il montre un gain d'environ 75 s sur la phase Maven sur cette machine, mais il ne permet pas de mesurer la variabilité. Il faudrait plusieurs runs par état de cache pour conclure de façon plus générale.
@@ -414,26 +447,32 @@ La seconde commande est celle de l'étape 06 du `Jenkinsfile` ; l'export `evenem
 
 ## Exécuté / simulé
 
-| Élément | Mode et preuve |
+Les builds Jenkins `plateforme-code212` #1 à #22 ont été exécutés. Les échecs V1 et V3 ainsi que le scénario Pact rouge sont volontaires et décrits dans leurs sections; le build #18 termine avec 73 tests réussis.
+
+| Élément | Exécution et preuve |
 |---|---|
-| Build, tests Java, Pact et intégration PostgreSQL | `mvn -B verify` compile; les 15 tests unitaires et le test fournisseur Pact passent. `DepotJdbcIT` ne démarre pas, car l'API Docker de l'environnement renvoie un moteur sans informations valides; la vérification complète reste à refaire sur l'agent Docker de l'équipe. |
-| Image, SBOM et provenance | Le pipeline les construit avec Docker et un registre accessibles. La SBOM a été produite pendant `mvn -B verify`; la construction et la publication de l'image n'ont pas été lancées ici, car le registre `localhost:5000` ne répond pas. |
-| Approbation de recette | Le contrôle interroge l'API de la plateforme et n'accepte que le digest autorisé. Il n'a pas été exécuté ici : l'API de la plateforme n'est pas démarrée. |
-| Recette sans cluster | Le script lance l'image déclarée par digest, compare l'identité de l'image du conteneur et vérifie `/health`. Le scénario n'a pas été exécuté ici faute d'image publiée et approuvée. |
-| Synchronisation Argo CD | Décrite par les manifestes, à exécuter dans un cluster configuré; synchronisation manuelle après approbation. |
-| Comparaison stable/candidate | Le script envoie 200 requêtes par version et décide d'après le p95 (seuil 150 ms). Il produit deux CSV de mesures et `target/canary/decision.md`. La comparaison n'a pas été lancée ici, faute d'image publiée. |
-| Rollout Argo | Manifeste et analyse fournis; ils ne sont pas appliqués. La comparaison locale ne nécessite pas de cluster. |
+| Tests Java, PostgreSQL et Pact | Exécutés dans Jenkins. Le build Ch01 #1 montre l'échec volontaire de la migration V5; le #2 passe 73 tests. Les builds Pact #10 et #11 montrent le contrat refusé puis rétabli. Le build #18 passe 73 tests sur 73. |
+| Image, digest, SBOM et provenance | Construits et archivés par Jenkins sur les builds réussis. Le build #18 contient `image.env`, les SBOM JSON/XML et la provenance. Les cas Ch03 #21 accepté et #22 refusé vérifient le contrôle du digest. |
+| Approbation et Product Label | L'encadrant approuve le digest de V2 avant la recette (build #5); la plateforme affiche V2 `READY` avec le Product Label « Code 212 Ready ». |
+| Recette depuis Git | Exécutée sans cluster. Les builds #7 à #9 couvrent recette V2 saine, V3 en échec et retour arrière V2 sain; le build #18 confirme une recette saine. |
+| Canary stable/candidate | Exécuté sans cluster, avec 200 requêtes par version et décision au p95, seuil de 150 ms. Le build #5 interrompt la candidate à 273,4 ms; le build #18 la promeut à 13,1 ms. |
+| Mesures de livraison | Calculées et archivées dans les builds Jenkins, dont le build #18; les exemples de cache froid/chaud sont documentés aux builds #12 et #13. |
+| Synchronisation Argo CD et Argo Rollouts dans un cluster | Non exécutées. Les manifestes et la procédure sont fournis; les démonstrations Ch04 et Ch05 ci-dessus utilisent le mode local sans cluster. |
 
-`bash -n scripts/*.sh` passe dans WSL. La vérification Maven complète doit être relancée dans un environnement où Testcontainers peut joindre un moteur Docker fonctionnel. Les captures de démonstration sont à joindre après exécution; aucune capture d'écran de run n'est incluse tant qu'elle n'a pas été produite.
+Les captures sont intégrées au dépôt et présentées dans les sections 01 à 06. Les huit captures supplémentaires reçues pour cette synthèse sont également référencées ci-dessous.
 
-## Captures à joindre après démonstration
+## Captures ajoutées à la synthèse
 
-1. `01-build-pact.png` — build Jenkins vert et rapports de tests/Pact.
-2. `02-image-digest.png` — digest, SBOM et provenance archivés.
-3. `03-approbation.png` — approbation du digest sur la plateforme.
-4. `04-recette-gitops.png` — digest déclaré dans Git et recette saine.
-5. `05-canary.png` — `decision.md` et CSV stable/candidate archivés, avec le p95 et le seuil de 150 ms.
-6. `06-mesures.png` — rapport des mesures de livraison.
+| Fichier | Preuve |
+|---|---|
+| `captures/ch01/06-build18-tests-73-passing.jpg` | 73 tests réussis au build #18 |
+| `captures/ch03/05-build18-artefacts.jpg` | Artefacts de livraison archivés au build #18 |
+| `captures/ch04/06-approbation-encadrant.jpg` | Approbation du digest V2 |
+| `captures/ch04/07-label-v2.jpg` | V2 READY et Product Label |
+| `captures/ch04/08-recette-build18-ok.jpg` | Recette saine au build #18 |
+| `captures/ch05/03-canary-build5-interruption-detail.jpg` | Candidate interrompue au build #5, p95 273,4 ms |
+| `captures/ch05/04-canary-build18-promotion.jpg` | Candidate promue au build #18, p95 13,1 ms |
+| `captures/ch06/04-mesures-build18.jpg` | Mesures de livraison archivées au build #18 |
 
 ## Synthèse du parcours V1 → V2 → V3
 
